@@ -5,14 +5,15 @@ namespace Sovic\Cms\Post;
 use Cocur\Slugify\Slugify;
 use DateTimeImmutable;
 use Doctrine\ORM\Query\Expr\Join;
+use SortDirection;
+use Sovic\Cms\Entity\Author;
+use Sovic\Cms\Entity\GalleryModelInterface;
+use Sovic\Cms\Entity\PostAuthor;
 use Sovic\Cms\Entity\PostTag;
 use Sovic\Cms\Entity\Tag;
+use Sovic\Cms\Model\Trait\GalleryModelTrait;
 use Sovic\Cms\Model\Trait\PrivateSlugTrait;
 use Sovic\Common\Model\AbstractEntityModel;
-use Sovic\Cms\Entity\GalleryModelInterface;
-use Sovic\Cms\Entity\Author;
-use Sovic\Cms\Entity\PostAuthor;
-use Sovic\Cms\Model\Trait\GalleryModelTrait;
 
 /**
  * @property \Sovic\Cms\Entity\Post $entity
@@ -71,10 +72,10 @@ class Post extends AbstractEntityModel implements GalleryModelInterface
         $qb = $this->getEntityManager()->createQueryBuilder();
         $qb->select('author');
         $qb->from(Author::class, 'author');
-        $qb->leftJoin(PostAuthor::class, 'pa', Join::WITH, 'author.id = pa.authorId');
+        $qb->leftJoin(PostAuthor::class, 'pa', Join::ON, 'author.id = pa.authorId');
         $qb->where("pa.postId = :post_id");
         $qb->setParameter('post_id', $this->getId());
-        $qb->addOrderBy('author.surname', 'ASC');
+        $qb->addOrderBy('author.surname', SortDirection::Ascending);
 
         return $qb->getQuery()->getResult();
     }
@@ -173,10 +174,10 @@ class Post extends AbstractEntityModel implements GalleryModelInterface
         $qb = $this->getEntityManager()->createQueryBuilder();
         $qb->select('t');
         $qb->from(Tag::class, 't');
-        $qb->leftJoin(PostTag::class, 'pt', Join::WITH, 't.id = pt.tagId');
+        $qb->leftJoin(PostTag::class, 'pt', Join::ON, 't.id = pt.tagId');
         $qb->where('pt.postId = :post_id');
         $qb->setParameter('post_id', $this->getId());
-        $qb->addOrderBy('t.name', 'ASC');
+        $qb->addOrderBy('t.name', SortDirection::Ascending);
 
         return $qb->getQuery()->getResult();
     }

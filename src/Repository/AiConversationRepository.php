@@ -3,6 +3,7 @@
 namespace Sovic\Cms\Repository;
 
 use Doctrine\ORM\EntityRepository;
+use SortDirection;
 use Sovic\Cms\Entity\AiConversation;
 use Sovic\Cms\Entity\Page;
 use UserBundle\User\UserEntityInterface;
@@ -22,7 +23,7 @@ class AiConversationRepository extends EntityRepository
         $qb->andWhere('c.user = :user');
         $qb->setParameter('page', $page);
         $qb->setParameter('user', $user);
-        $qb->orderBy('c.id', 'DESC');
+        $qb->orderBy('c.id', SortDirection::Descending);
         $qb->setMaxResults(1);
 
         return $qb->getQuery()->getOneOrNullResult();

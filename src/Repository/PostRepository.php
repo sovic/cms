@@ -91,7 +91,7 @@ class PostRepository extends EntityRepository
         $qb = $this->getEntityManager()->createQueryBuilder();
         $qb->select('p');
         $qb->from(Post::class, 'p');
-        $qb->leftJoin(PostTag::class, 'tp', Join::WITH, 'tp.postId = p.id');
+        $qb->leftJoin(PostTag::class, 'tp', Join::ON, 'tp.postId = p.id');
         $qb->andWhere('p.project = :project');
 
         $this->addPublishedCriteria($qb);
@@ -117,7 +117,7 @@ class PostRepository extends EntityRepository
         $qb = $this->getEntityManager()->createQueryBuilder();
         $qb->select('count(p.id)');
         $qb->from(Post::class, 'p');
-        $qb->leftJoin(PostTag::class, 'tp', Join::WITH, 'tp.postId = p.id');
+        $qb->leftJoin(PostTag::class, 'tp', Join::ON, 'tp.postId = p.id');
         $qb->andWhere('p.project = :project');
 
         $this->addPublishedCriteria($qb);
@@ -254,7 +254,7 @@ class PostRepository extends EntityRepository
         }
 
         if ($request->getTag()) {
-            $qb->leftJoin(PostTag::class, 'tp', Join::WITH, 'tp.postId = p.id');
+            $qb->leftJoin(PostTag::class, 'tp', Join::ON, 'tp.postId = p.id');
             $qb->andWhere('tp.tagId = :tag_id');
             $qb->setParameter(':tag_id', $request->getTag()->getId());
         }

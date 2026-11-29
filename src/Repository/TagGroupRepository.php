@@ -4,6 +4,7 @@ namespace Sovic\Cms\Repository;
 
 use Doctrine\ORM\EntityRepository;
 use Doctrine\ORM\QueryBuilder;
+use SortDirection;
 use Sovic\Cms\Entity\TagGroup;
 use Sovic\Cms\Tag\TagName;
 use Sovic\Common\Entity\Project;
@@ -26,8 +27,8 @@ class TagGroupRepository extends EntityRepository
             $qb->andWhere('g.project = :project');
             $qb->setParameter('project', $project);
         }
-        $qb->addOrderBy('g.position', 'ASC');
-        $qb->addOrderBy('g.name', 'ASC');
+        $qb->addOrderBy('g.position', SortDirection::Ascending);
+        $qb->addOrderBy('g.name', SortDirection::Ascending);
 
         return $qb;
     }

@@ -8,6 +8,7 @@ use Doctrine\ORM\NoResultException;
 use Doctrine\ORM\Query\Expr\Join;
 use Doctrine\ORM\QueryBuilder;
 use Exception;
+use SortDirection;
 use Sovic\Cms\Entity\Gallery;
 use Sovic\Cms\Entity\GalleryItem;
 
@@ -25,7 +26,7 @@ class GalleryItemRepository extends EntityRepository
         $qb->select('gi')
             ->from(Gallery::class, 'g')
             ->where('g.model = :model');
-        $qb->leftJoin(GalleryItem::class, 'gi', Join::WITH, 'gi.galleryId = g.id');
+        $qb->leftJoin(GalleryItem::class, 'gi', Join::ON, 'gi.galleryId = g.id');
 
         $qb->setParameter(':model', $gallery->getModel());
         $qb->andWhere('g.modelId = :model_id');
@@ -44,7 +45,7 @@ class GalleryItemRepository extends EntityRepository
         $qb->select('gi')
             ->from(Gallery::class, 'g')
             ->where('g.model = :model');
-        $qb->leftJoin(GalleryItem::class, 'gi', Join::WITH, 'gi.galleryId = g.id');
+        $qb->leftJoin(GalleryItem::class, 'gi', Join::ON, 'gi.galleryId = g.id');
 
         $qb->andWhere('g.model = :model');
         $qb->setParameter(':model', $model);
@@ -61,7 +62,7 @@ class GalleryItemRepository extends EntityRepository
     public function findByGallery(Gallery $gallery, ?int $offset = null, ?int $limit = null): array
     {
         $qb = $this->getGalleryQueryBuilder($gallery);
-        $qb->addOrderBy('gi.sequence', 'ASC');
+        $qb->addOrderBy('gi.sequence', SortDirection::Ascending);
         if ($offset) {
             $qb->setFirstResult($offset);
         }
@@ -90,7 +91,7 @@ class GalleryItemRepository extends EntityRepository
     {
         $qb = $this->getGalleryQueryBuilder($gallery);
         $qb->andWhere('gi.isCover = 1');
-        $qb->orderBy('gi.id', 'DESC');
+        $qb->orderBy('gi.id', SortDirection::Descending);
         $qb->setMaxResults(1);
 
         try {

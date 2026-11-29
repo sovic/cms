@@ -5,6 +5,7 @@ namespace Sovic\Cms\Repository;
 use Doctrine\ORM\EntityRepository;
 use Doctrine\ORM\QueryBuilder;
 use RuntimeException;
+use SortDirection;
 use Sovic\Cms\Email\EmailIdInterface;
 use Sovic\Cms\Email\EmailSearchRequest;
 use Sovic\Cms\Entity\Email;
@@ -29,7 +30,7 @@ class EmailRepository extends EntityRepository
         $qb->setFirstResult($offset);
         $qb->setMaxResults($limit);
 
-        $qb->orderBy('e.createdAt', 'DESC');
+        $qb->orderBy('e.createdAt', SortDirection::Descending);
 
         return $qb->getQuery()->getResult();
     }
@@ -38,7 +39,7 @@ class EmailRepository extends EntityRepository
     {
         $qb = $this->createSearchQueryBuilder($searchRequest);
 
-        $qb->orderBy('e.createdAt', 'DESC');
+        $qb->orderBy('e.createdAt', SortDirection::Descending);
         $qb->setFirstResult(($searchRequest->getPage() - 1) * $searchRequest->getLimit());
         $qb->setMaxResults($searchRequest->getLimit());
 

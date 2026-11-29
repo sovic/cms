@@ -3,6 +3,7 @@
 namespace Sovic\Cms\Repository;
 
 use Doctrine\ORM\EntityRepository;
+use SortDirection;
 use Sovic\Cms\Entity\AiConversation;
 use Sovic\Cms\Entity\AiMessage;
 
@@ -22,7 +23,7 @@ class AiMessageRepository extends EntityRepository
         $qb = $this->createQueryBuilder('m');
         $qb->andWhere('m.conversation = :conversation');
         $qb->setParameter('conversation', $conversation);
-        $qb->orderBy('m.id', 'ASC');
+        $qb->orderBy('m.id', SortDirection::Ascending);
 
         return $qb->getQuery()->getResult();
     }
@@ -39,7 +40,7 @@ class AiMessageRepository extends EntityRepository
         $qb = $this->createQueryBuilder('m');
         $qb->andWhere('m.conversation = :conversation');
         $qb->setParameter('conversation', $conversation);
-        $qb->orderBy('m.id', 'DESC');
+        $qb->orderBy('m.id', SortDirection::Descending);
         $qb->setMaxResults($limit);
 
         return array_reverse($qb->getQuery()->getResult());

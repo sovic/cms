@@ -4,6 +4,7 @@ namespace Sovic\Cms\Post;
 
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Query\Expr\Join;
+use SortDirection;
 use Sovic\Cms\Entity\GalleryItem;
 use Sovic\Cms\Entity\PostTag;
 use Sovic\Cms\Entity\Tag;
@@ -120,12 +121,12 @@ class PostResultSet
         $qb = $this->getEntityManager()->createQueryBuilder();
         $qb->select('pt.postId AS post_id', 't.name AS name');
         $qb->from(PostTag::class, 'pt');
-        $qb->innerJoin(Tag::class, 't', Join::WITH, 't.id = pt.tagId');
+        $qb->innerJoin(Tag::class, 't', Join::ON, 't.id = pt.tagId');
         $qb->where('pt.postId IN (:post_ids)');
         $qb->andWhere('t.isPublic = :is_public');
         $qb->setParameter('post_ids', $postIds);
         $qb->setParameter('is_public', true);
-        $qb->addOrderBy('t.name', 'ASC');
+        $qb->addOrderBy('t.name', SortDirection::Ascending);
 
         $result = [];
         foreach ($qb->getQuery()->getArrayResult() as $row) {

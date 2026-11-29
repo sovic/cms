@@ -6,6 +6,7 @@ use Doctrine\ORM\EntityRepository;
 use Doctrine\ORM\NonUniqueResultException;
 use Doctrine\ORM\NoResultException;
 use Doctrine\ORM\QueryBuilder;
+use SortDirection;
 use Sovic\Cms\Entity\PageTag;
 use Sovic\Cms\Entity\PostTag;
 use Sovic\Cms\Entity\Tag;
@@ -35,7 +36,7 @@ class TagRepository extends EntityRepository
         $qb = $this->buildQuery($searchRequest, $project, $groupId);
         $qb->leftJoin('t.tagGroup', 'g');
         $qb->addSelect('g');
-        $qb->orderBy('t.name', 'ASC');
+        $qb->orderBy('t.name', SortDirection::Ascending);
         $qb->setFirstResult($searchRequest->getOffset());
         $qb->setMaxResults($searchRequest->getLimit());
 
@@ -102,7 +103,7 @@ class TagRepository extends EntityRepository
             $qb->andWhere('t.isPublic = 1');
             $qb->andWhere('t.privateSlug IS NULL');
         }
-        $qb->orderBy('t.name', 'ASC');
+        $qb->orderBy('t.name', SortDirection::Ascending);
 
         return $qb->getQuery()->getResult();
     }
@@ -120,7 +121,7 @@ class TagRepository extends EntityRepository
             $qb->andWhere('t.project = :project');
             $qb->setParameter('project', $project);
         }
-        $qb->orderBy('t.name', 'ASC');
+        $qb->orderBy('t.name', SortDirection::Ascending);
 
         return $qb->getQuery()->getResult();
     }
@@ -138,7 +139,7 @@ class TagRepository extends EntityRepository
             $qb->andWhere('t.project = :project');
             $qb->setParameter('project', $project);
         }
-        $qb->orderBy('t.name', 'ASC');
+        $qb->orderBy('t.name', SortDirection::Ascending);
 
         $result = [];
         /** @var Tag $tag */
@@ -291,7 +292,7 @@ class TagRepository extends EntityRepository
             $qb->andWhere('t.name LIKE :search');
             $qb->setParameter('search', '%' . $search . '%');
         }
-        $qb->orderBy('t.name', 'ASC');
+        $qb->orderBy('t.name', SortDirection::Ascending);
         $qb->setMaxResults($limit);
 
         return array_column($qb->getQuery()->getResult(), 'name');

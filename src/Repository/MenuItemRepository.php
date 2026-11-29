@@ -4,6 +4,7 @@ namespace Sovic\Cms\Repository;
 
 use Doctrine\ORM\EntityRepository;
 use Doctrine\ORM\QueryBuilder;
+use SortDirection;
 use Sovic\Cms\Entity\MenuItem;
 
 /**
@@ -41,8 +42,8 @@ class MenuItemRepository extends EntityRepository
         $qb = $this->createQueryBuilder('m');
         $qb->where('m.position IS NOT NULL');
         $qb->andWhere('m.parentId IS NULL');
-        $qb->addOrderBy('m.name', 'ASC');
-        $qb->addOrderBy('m.id', 'ASC');
+        $qb->addOrderBy('m.name', SortDirection::Ascending);
+        $qb->addOrderBy('m.id', SortDirection::Ascending);
 
         return $qb;
     }

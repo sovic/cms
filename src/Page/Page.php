@@ -3,11 +3,12 @@
 namespace Sovic\Cms\Page;
 
 use Doctrine\ORM\Query\Expr\Join;
+use SortDirection;
+use Sovic\Cms\Entity\GalleryModelInterface;
 use Sovic\Cms\Entity\PageTag;
 use Sovic\Cms\Entity\Tag as TagEntity;
-use Sovic\Common\Model\AbstractEntityModel;
-use Sovic\Cms\Entity\GalleryModelInterface;
 use Sovic\Cms\Model\Trait\GalleryModelTrait;
+use Sovic\Common\Model\AbstractEntityModel;
 
 /**
  * @property \Sovic\Cms\Entity\Page $entity
@@ -88,10 +89,10 @@ class Page extends AbstractEntityModel implements GalleryModelInterface
         $qb = $this->getEntityManager()->createQueryBuilder();
         $qb->select('t');
         $qb->from(TagEntity::class, 't');
-        $qb->leftJoin(PageTag::class, 'pt', Join::WITH, 't.id = pt.tagId');
+        $qb->leftJoin(PageTag::class, 'pt', Join::ON, 't.id = pt.tagId');
         $qb->where('pt.pageId = :page_id');
         $qb->setParameter('page_id', $this->getId());
-        $qb->addOrderBy('t.name', 'ASC');
+        $qb->addOrderBy('t.name', SortDirection::Ascending);
 
         return $qb->getQuery()->getResult();
     }
