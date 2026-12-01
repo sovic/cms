@@ -3,6 +3,7 @@
 namespace Sovic\Cms\Controller\Admin;
 
 use Doctrine\ORM\EntityManagerInterface;
+use Sovic\Cms\Controller\Admin\Trait\AiControllerTrait;
 use Sovic\Cms\Controller\Admin\Trait\SettingsTrait;
 use Sovic\Cms\Controller\Trait\ControllerAccessTrait;
 use Sovic\Cms\Email\EmailHtmlSanitizer;
@@ -25,6 +26,7 @@ use UserBundle\User\UserEntityInterface;
 
 class EmailController extends AdminBaseController
 {
+    use AiControllerTrait;
     use ControllerAccessTrait;
     use SettingsTrait;
 
@@ -140,6 +142,7 @@ class EmailController extends AdminBaseController
         $emailId = $email->getEmailId();
         $editing = $id > 0;
 
+        $this->assign('ai_enabled', $this->isAiEnabled($em));
         $this->assign('editing', $editing);
         $this->assign('email', $email);
         $this->assign('form', $form->createView());

@@ -1,0 +1,121 @@
+{#
+AI email template assistant drawer, see bundles/cms/js/ai-email-assistant.js
+
+email  Email     edited template (id 0 for a new one)
+form   FormView  email edit form with subject and body fields
+#}
+<div id="kt-drawer-ai-email"
+     class="bg-white"
+     data-kt-drawer="true"
+     data-kt-drawer-activate="true"
+     data-kt-drawer-toggle="#ai-email-assistant-toggle"
+     data-kt-drawer-close="#kt-drawer-ai-email-close"
+     data-kt-drawer-direction="end"
+     data-kt-drawer-width="{default:'100%', 'md': '640px'}"
+     data-url="{{ path('admin:api:web:ai:email:message', {id: email.id|default(0)}) }}"
+     data-editor-id="{{ form.body.vars.id }}"
+     data-name-input="#{{ form.name.vars.id }}"
+     data-subject-input="#{{ form.subject.vars.id }}"
+     data-settings-url="{{ path('admin:ai:settings') }}"
+     style="z-index: 1150;">
+
+    <div class="card w-100 rounded-0 d-flex flex-column h-100">
+        <div class="card-header pe-5 flex-shrink-0">
+            <div class="card-title">
+                <i class="bi bi-stars fs-2 text-success me-2"></i>
+                AI asistent
+            </div>
+
+            <div class="card-toolbar gap-2">
+                <button type="button"
+                        class="btn btn-sm btn-light"
+                        id="ai-email-reset"
+                        title="Začít znovu">
+                    <i class="bi bi-plus-lg"></i>
+                    Začít znovu
+                </button>
+                <div class="btn btn-sm btn-icon btn-active-light-primary" id="kt-drawer-ai-email-close">
+                    <i class="ki-duotone ki-cross fs-2"><span class="path1"></span><span class="path2"></span></i>
+                </div>
+            </div>
+        </div>
+
+        <div class="card-body scroll-y flex-grow-1" id="ai-email-messages">
+            <div class="text-gray-600 fs-6" id="ai-email-empty">
+                <p class="mb-3">
+                    Popište, o čem má e-mail být, a vložte podklady (texty, odkazy, termíny).
+                    Asistent připraví předmět a text e-mailu podle zásad pro psaní e-mailů a s proměnnými šablony.
+                </p>
+                <p class="mb-2 fw-semibold">Například:</p>
+                <ul class="mb-0">
+                    <li>Napiš e-mail s potvrzením registrace, tlačítko povede na odkaz pro aktivaci účtu.</li>
+                    <li>Zkrať text a přidej odstavec s kontaktem na podporu.</li>
+                    <li>Uprav text, aby byl srozumitelnější a méně formální.</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="card-footer flex-shrink-0 py-5">
+            <textarea class="form-control form-control-solid mb-3"
+                      id="ai-email-input"
+                      rows="4"
+                      maxlength="20000"
+                      placeholder="Napište, co má asistent udělat… (Ctrl+Enter odešle)"></textarea>
+            <div class="d-flex align-items-center justify-content-between">
+                <span class="text-gray-500 fs-8">
+                    Konverzace se neukládá. Vložení do editoru šablonu neuloží, nezapomeňte ji uložit.
+                </span>
+                <button type="button" class="btn btn-sm btn-success" id="ai-email-send">
+                    <span class="indicator-label">
+                        <i class="bi bi-send me-1"></i>
+                        Odeslat
+                    </span>
+                    <span class="indicator-progress">
+                        Připravuji…
+                        <span class="spinner-border spinner-border-sm align-middle ms-2"></span>
+                    </span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <template id="ai-email-message-tpl">
+        <div class="ai-message mb-6">
+            <div class="d-flex align-items-center mb-2">
+                <span class="badge js-ai-role"></span>
+            </div>
+            <div class="js-ai-text rounded p-4 fs-6" style="white-space: pre-wrap;"></div>
+            <div class="js-ai-subject mt-3" hidden>
+                <div class="text-gray-500 fs-8 mb-1">Návrh předmětu</div>
+                <div class="d-flex align-items-center gap-2">
+                    <div class="flex-grow-1 border rounded px-3 py-2 fw-semibold js-ai-subject-text"></div>
+                    <button type="button" class="btn btn-sm btn-light-primary text-nowrap" data-ai-action="subject">
+                        <i class="bi bi-check2 me-1"></i>
+                        Použít předmět
+                    </button>
+                </div>
+            </div>
+            <div class="js-ai-preview mt-3" hidden>
+                <div class="text-gray-500 fs-8 mb-1">Náhled textu e-mailu (bez hlavičky a patičky)</div>
+                <iframe class="w-100 border rounded bg-white js-ai-frame"
+                        sandbox="allow-same-origin"
+                        style="height: 300px;"
+                        title="Náhled e-mailu"></iframe>
+                <div class="d-flex flex-wrap gap-2 mt-2">
+                    <button type="button" class="btn btn-sm btn-primary" data-ai-action="replace">
+                        <i class="bi bi-arrow-repeat me-1"></i>
+                        Nahradit text
+                    </button>
+                    <button type="button" class="btn btn-sm btn-light-primary" data-ai-action="insert">
+                        <i class="bi bi-cursor-text me-1"></i>
+                        Vložit na pozici kurzoru
+                    </button>
+                    <button type="button" class="btn btn-sm btn-light" data-ai-action="copy">
+                        <i class="bi bi-clipboard me-1"></i>
+                        Kopírovat HTML
+                    </button>
+                </div>
+            </div>
+        </div>
+    </template>
+</div>

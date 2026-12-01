@@ -74,6 +74,26 @@
                 {% endif %}
             </div>
 
+            {% if ai_enabled|default(false) %}
+                <button type="button"
+                        class="btn btn-light-success"
+                        id="ai-email-assistant-toggle">
+                    <i class="bi bi-stars me-1"></i>
+                    AI asistent
+                </button>
+            {% else %}
+                {# not available (missing API key or disabled), link to settings in new tab to keep unsaved edits #}
+                <a class="btn btn-light text-muted"
+                   href="{{ path('admin:ai:settings') }}"
+                   target="_blank"
+                   data-bs-toggle="tooltip"
+                   data-bs-placement="top"
+                   title="AI asistent není aktivní, zapněte jej a zadejte API klíč v nastavení">
+                    <i class="bi bi-stars me-1 text-muted"></i>
+                    AI asistent
+                </a>
+            {% endif %}
+
             {% if editing %}
                 {% set help = '
                     Odešle kontrolní email na emailovou adresu přihlášeného uživatele s aktuálním nastavením.
@@ -95,6 +115,10 @@
     </div>
 
     {{ form_end(form, {'render_rest': false}) }}
+
+    {% if ai_enabled|default(false) %}
+        {% include '@CmsBundle/admin/partials/ai-email-assistant-drawer.html.twig' %}
+    {% endif %}
 
     {# email body: only elements kept by EmailHtmlSanitizer, no inline / block text formats #}
     {{ content_editor.content_editor_basic('#email_body', 'cs', null, null, {
@@ -120,4 +144,7 @@
     {{ parent() }}
 
     {% include '@CmsBundle/admin/partials/data-list-js.html.twig' %}
+    {% if ai_enabled|default(false) %}
+        <script src="{{ asset('bundles/cms/js/ai-email-assistant.js') }}"></script>
+    {% endif %}
 {% endblock %}

@@ -4,6 +4,7 @@ flash:
 api:
   disabled: 'AI asistent máte vypnutý. Zapněte jej v nastavení AI asistenta.'
   not_found: 'Stránka nebyla nalezena.'
+  email_not_found: 'Šablona e-mailu nebyla nalezena.'
   empty_message: 'Napište prosím zprávu.'
   message_too_long: 'Zpráva je příliš dlouhá.'
   in_progress: 'Předchozí požadavek ještě zpracovávám, počkejte prosím na odpověď.'

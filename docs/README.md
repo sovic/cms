@@ -9,3 +9,4 @@ Reusable Twig components for host application templates, see [components/README.
 ## Features
 
 - [AI page assistant](ai-page-assistant.md) – Claude-powered HTML assistant in page edit
+- [AI email template assistant](ai-email-assistant.md) – subject and body of email templates
