@@ -21,7 +21,7 @@ class AdminBaseController extends BaseController
         $this->tinymceContentCss = $tinymceContentCss;
     }
 
-    protected function render(string $view, array $parameters = [], Response $response = null): Response
+    protected function render(string $view, array $parameters = [], ?Response $response = null): Response
     {
         $user = $this->getUser();
         $parameters = $this->getRenderParameters($parameters);
