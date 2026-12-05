@@ -3,6 +3,7 @@
 namespace Sovic\Cms\DependencyInjection;
 
 use Exception;
+use Sovic\Cms\Gallery\GalleryModelProviderInterface;
 use Symfony\Component\Config\FileLocator;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Extension\Extension;
@@ -56,6 +57,12 @@ class SovicCmsExtension extends Extension implements PrependExtensionInterface
         $container->setParameter('ai_preview_wrapper_class', $ai['preview_wrapper_class']);
         $container->setParameter('ai_max_tokens', $ai['max_tokens']);
         $container->setParameter('ai_history_limit', $ai['history_limit']);
+
+        // #[AutoconfigureTag] on the interface applies only when the interface is found by a resource scan,
+        // register it explicitly, so providers are tagged also when defined one by one (bundle or app)
+        $container
+            ->registerForAutoconfiguration(GalleryModelProviderInterface::class)
+            ->addTag(GalleryModelProviderInterface::Tag);
 
         $loader = new PhpFileLoader($container, new FileLocator(__DIR__ . '/../Resources/config'));
         $loader->load('services.php');
