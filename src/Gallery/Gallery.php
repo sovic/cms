@@ -282,6 +282,7 @@ class Gallery extends AbstractEntityModel
         $item->setGallery($this->getEntity());
         $item->setExtension($extension);
         $item->setName($filename);
+        $item->setFilesize(filesize($path) ?: null);
         $item->setModel($this->getEntity()->getModel());
         $item->setModelId($this->getEntity()->getModelId());
 
