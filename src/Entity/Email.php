@@ -113,6 +113,16 @@ class Email
         $this->fromName = $fromName;
     }
 
+    public function getLang(): ?string
+    {
+        return $this->lang;
+    }
+
+    public function setLang(?string $lang): void
+    {
+        $this->lang = $lang;
+    }
+
     public function getEmailId(): ?string
     {
         return $this->emailId;
