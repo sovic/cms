@@ -47,6 +47,25 @@ Add to service.yaml
     Sovic\Cms\Page\PageFactory:
         calls:
             - [ setProject, [ '@app.project' ] ]
+
+    # Settings autowired by bundle services (EmailManager, EmailTheme)
+    Sovic\Common\Project\Settings: '@app.settings'
+
+    # list of the app's system emails, see Sovic\Cms\Email\EmailSettingsInterface
+    Sovic\Cms\Email\EmailSettingsInterface: '@App\Email\EmailSettings'
+```
+
+The bundle registers the admin controllers, admin form types, `EmailManager` (`EmailManagerInterface`) and
+`EmailTheme` (`EmailThemeInterface`), do not define them again. To use your own implementation, override the alias,
+e.g. an email theme with options:
+
+```shell
+    app.email_theme:
+        class: Sovic\Cms\Email\EmailTheme
+        arguments:
+            $options:
+                cta_button_align: 'center'
+    Sovic\Cms\Email\EmailThemeInterface: '@app.email_theme'
 ```
 
 Add to routes.yaml
