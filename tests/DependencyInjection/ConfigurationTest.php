@@ -38,7 +38,7 @@ final class ConfigurationTest extends TestCase
         $ai = $this->process([])['ai'];
 
         self::assertNull($ai['components_dir']);
-        self::assertSame('claude-opus-5', $ai['model']);
+        self::assertSame('claude-opus-5-5', $ai['model']);
         self::assertSame('medium', $ai['effort']);
         self::assertSame(16000, $ai['max_tokens']);
         self::assertSame(20, $ai['history_limit']);
