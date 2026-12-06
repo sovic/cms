@@ -32,6 +32,7 @@ class EmailHtmlSanitizer
         'p' => [],
         'strong' => [],
         'ul' => [],
+        'div' => ['class', 'style'],
     ];
 
     /**
