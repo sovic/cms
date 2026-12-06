@@ -68,7 +68,7 @@
         <div class="col-12 mb-8">
             {# images gallery (default gallery of the model), inserted into the body via the editor image dialog #}
             {% set images_count = has_galleries ? galleries.email.items|length : 0 %}
-            <label class="form-label">
+            <label class="form-label mb-0">
                 Obrázky
                 <span class="badge badge-circle badge-sm badge-light-primary ms-1 {{ images_count > 0 ? '' : 'd-none' }}"
                       id="gallery-count-badge-email">{{ images_count }}</span>
@@ -121,7 +121,7 @@
         </div>
     </div>
 
-    <div class="position-sticky bottom-0 mt-2 py-5 bg-body border-top">
+    <div class="{{ theme.form_sticky_bar_class() }}">
         <div class="d-flex gap-3">
             <div class="flex-grow-1">
                 {% if form._token is defined %}
@@ -169,8 +169,8 @@
                 </div>
             {% endif %}
         </div>
-        <div class="mt-n5"></div>
     </div>
+    <div class="mt-n5"></div>
 
     {{ form_end(form, {'render_rest': false}) }}
 
