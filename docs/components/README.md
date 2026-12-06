@@ -3,9 +3,10 @@
 Reusable Twig components shipped with `sovic/cms`, included from host application templates via the `@CmsBundle`
 namespace.
 
-| Component                             | Templates              | Description                                    |
-|---------------------------------------|------------------------|------------------------------------------------|
-| [Geography maps](geography/README.md) | `templates/geography/` | Clickable SVG maps of CZ regions and districts |
+| Component                             | Templates                                 | Description                                    |
+|---------------------------------------|-------------------------------------------|------------------------------------------------|
+| [Detail tabs](detail-tabs/README.md)  | `templates/admin/macros/detail.html.twig` | Admin detail page tabs, overflow in a dropdown |
+| [Geography maps](geography/README.md) | `templates/geography/`                    | Clickable SVG maps of CZ regions and districts |
 
 ## Structure
 

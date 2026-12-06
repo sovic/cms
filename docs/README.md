@@ -4,6 +4,7 @@
 
 Reusable Twig components for host application templates, see [components/README.md](components/README.md).
 
+- [Detail tabs](components/detail-tabs/README.md) – admin detail page navigation tabs, overflow in a dropdown
 - [Geography maps](components/geography/README.md) – CZ regions and districts SVG maps
 
 ## Features
