@@ -1,8 +1,9 @@
 {#
 AI email template assistant drawer, see bundles/cms/js/ai-email-assistant.js
 
-email  Email     edited template (id 0 for a new one)
-form   FormView  email edit form with subject and body fields
+email    Email     edited template
+editing  bool      the template is saved (has an id); a new entity has no id yet, getId() would throw
+form     FormView  email edit form with subject and body fields
 #}
 <div id="kt-drawer-ai-email"
      class="bg-white"
@@ -12,7 +13,7 @@ form   FormView  email edit form with subject and body fields
      data-kt-drawer-close="#kt-drawer-ai-email-close"
      data-kt-drawer-direction="end"
      data-kt-drawer-width="{default:'100%', 'md': '640px'}"
-     data-url="{{ path('admin:api:web:ai:email:message', {id: email.id|default(0)}) }}"
+     data-url="{{ path('admin:api:web:ai:email:message', {id: editing|default(false) ? email.id : 0}) }}"
      data-editor-id="{{ form.body.vars.id }}"
      data-name-input="#{{ form.name.vars.id }}"
      data-subject-input="#{{ form.subject.vars.id }}"
@@ -56,6 +57,9 @@ form   FormView  email edit form with subject and body fields
         </div>
 
         <div class="card-footer flex-shrink-0 py-5">
+            <label for="ai-email-input">
+                Komunikace s asistentem (Ctrl+Enter odešle)
+            </label>
             <textarea class="form-control form-control-solid mb-3"
                       id="ai-email-input"
                       rows="4"
