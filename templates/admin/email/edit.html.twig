@@ -61,6 +61,62 @@
         <div class="col-12">
             {{ form_row(form.body) }}
         </div>
+        {% set has_galleries = editing and galleries.attachments is defined and galleries.email is defined %}
+        <div class="col-12">
+            <div class="separator separator-dashed my-4"></div>
+        </div>
+        <div class="col-12 mb-8">
+            {# images gallery (default gallery of the model), inserted into the body via the editor image dialog #}
+            {% set images_count = has_galleries ? galleries.email.items|length : 0 %}
+            <label class="form-label">
+                Obrázky
+                <span class="badge badge-circle badge-sm badge-light-primary ms-1 {{ images_count > 0 ? '' : 'd-none' }}"
+                      id="gallery-count-badge-email">{{ images_count }}</span>
+            </label>
+            {% if has_galleries %}
+                <div class="form-text mt-0">Obrázek vložíte do obsahu tlačítkem Obrázek v editoru, nahrané obrázky jsou
+                    v seznamu Seznam obrázků.
+                </div>
+                {{ include('@CmsBundle/admin/partials/gallery.html.twig', {
+                    model: 'email',
+                    model_id: email.id,
+                    model_name: 'email',
+                    gallery_items: galleries.email.items,
+                    upload_max_files: galleries.email.upload_max_files,
+                    in_form: true,
+                    simple: true,
+                }, with_context: false) }}
+            {% else %}
+                <div class="fs-7 text-gray-500">Obrázky bude možné nahrát po uložení šablony.</div>
+            {% endif %}
+            <div class="col-12">
+                <div class="separator separator-dashed my-4"></div>
+            </div>
+            <div class="col-12 mb-8">
+                {# attachments gallery, added to every sent email by EmailManager #}
+                {% set attachments_count = has_galleries ? galleries.attachments.items|length : 0 %}
+                <label class="form-label mb-0">
+                    Přílohy
+                    <span class="badge badge-circle badge-sm badge-light-primary ms-1 {{ attachments_count > 0 ? '' : 'd-none' }}"
+                          id="gallery-count-badge-attachments">{{ attachments_count }}</span>
+                </label>
+                {% if has_galleries %}
+                    {{ include('@CmsBundle/admin/partials/gallery-compact.html.twig', {
+                        model: 'email',
+                        model_id: email.id,
+                        model_name: 'attachments',
+                        gallery_items: galleries.attachments.items,
+                        upload_max_files: galleries.attachments.upload_max_files,
+                        empty_text: 'Šablona nemá žádné přílohy.',
+                    }, with_context: false) }}
+                    <div class="form-text">Přílohy se přidají ke každému odeslanému emailu. Nahrání i odebrání se uloží
+                        ihned.
+                    </div>
+                {% else %}
+                    <div class="fs-7 text-gray-500">Přílohy bude možné přidat po uložení šablony.</div>
+                {% endif %}
+            </div>
+        </div>
     </div>
 
     <div class="position-sticky bottom-0 mt-2 py-5 bg-body border-top">
@@ -120,7 +176,8 @@
         {% include '@CmsBundle/admin/partials/ai-email-assistant-drawer.html.twig' %}
     {% endif %}
 
-    {# email body: only elements kept by EmailHtmlSanitizer, no inline / block text formats #}
+    {# email body: only elements kept by EmailHtmlSanitizer, no inline / block text formats;
+       image_list: images gallery in the image dialog, the URL is fetched each time the dialog opens #}
     {{ content_editor.content_editor_basic('#email_body', 'cs', null, null, {
         toolbar: ['undo redo | styleselect | bold italic | nonbreaking | bullist numlist | link | image | code | fullscreen | visualblocks'],
         style_formats: [
@@ -137,13 +194,18 @@
         },
         valid_elements: 'p,strong,i,br,a[class|href|target|title|rel],ul,ol,li,img[src|alt|title|width|height],h1,h2,h3,h4,h5,h6',
         extended_valid_elements: '',
-    }) }}
+    }|merge(editing ? {
+        image_list: path('admin:api:gallery:image-list', {model: 'email', modelId: email.id, galleryName: 'email'}),
+    } : {})) }}
 {% endblock %}
 
 {% block javascripts %}
     {{ parent() }}
 
     {% include '@CmsBundle/admin/partials/data-list-js.html.twig' %}
+    {% if editing %}
+        {% include '@CmsBundle/admin/partials/gallery-scripts.html.twig' %}
+    {% endif %}
     {% if ai_enabled|default(false) %}
         <script src="{{ asset('bundles/cms/js/ai-email-assistant.js') }}"></script>
     {% endif %}

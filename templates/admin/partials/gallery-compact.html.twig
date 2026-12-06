@@ -1,0 +1,62 @@
+{#
+Compact gallery: standard upload area + inline file chips (file name, size, delete button only; no cover, ordering
+or preview), e.g. email template attachments. No <form> inside, so it can be placed inside an edit form.
+Scripts: include '@CmsBundle/admin/partials/gallery-scripts.html.twig' on the page.
+Chip markup is duplicated in upload.js (buildCompactItemHtml), keep in sync.
+
+Variables:
+  model            string  e.g. 'email'
+  model_id         int     entity id
+  model_name       string  gallery name (default = same as model)
+  gallery_items    array   GalleryItemResultSet::toArray() rows
+  upload_max_files int     max files uploaded at once
+  empty_text       string  text shown when there are no items (optional)
+#}
+{% set model_name = model_name ?? model %}
+{% set empty_text = empty_text ?? 'Žádné soubory.' %}
+
+{# same upload area as the full gallery, only the uploaded files are compact #}
+{{ include('@CmsBundle/admin/partials/upload.html.twig', {
+    model: model,
+    model_id: model_id,
+    gallery_name: model_name,
+    upload_max_files: upload_max_files,
+    in_form: true,
+}, with_context: false) }}
+
+<div class="gallery-grid"
+     data-layout="compact"
+     data-model="{{ model }}"
+     data-model-id="{{ model_id }}"
+     data-model-name="{{ model_name }}"
+     data-delete-confirm="Opravdu chcete odebrat tento soubor?"
+     data-delete-success="Soubor byl odebrán.">
+    <div class="gallery-grid-empty fs-7 text-gray-500 {{ gallery_items is not empty ? 'd-none' : 'mt-4' }}">
+        {{ empty_text }}
+    </div>
+
+    <div class="gallery-grid-items d-flex flex-wrap gap-2 {{ gallery_items is empty ? 'd-none' : '' }}">
+        {% for item in gallery_items %}
+            {% set filename = item.name ~ (item.extension ? '.' ~ item.extension : '') %}
+            {% set icon = item.is_image ? 'bi-file-earmark-image' : (item.extension == 'pdf' ? 'bi-file-earmark-pdf' : 'bi-file-earmark') %}
+            <div class="gallery-item-col gallery-chip d-inline-flex align-items-center gap-1 border border-gray-300 rounded ps-2 pe-1 py-1"
+                 id="gallery-item-{{ item.id }}">
+                <i class="bi {{ icon }} fs-6 text-gray-500"></i>
+                <a class="text-truncate text-gray-800 text-hover-primary fs-7 me-4"
+                   href="{{ item.full }}"
+                   target="_blank"
+                   rel="noopener"
+                   title="{{ filename }}">{{ filename }}</a>
+                {% if item.filesize %}
+                    <span class="fs-8 text-gray-500 text-nowrap">{{ item.filesize|format_file_size_readable }}</span>
+                {% endif %}
+                <button type="button"
+                        class="btn btn-icon btn-sm btn-active-light-danger w-20px h-20px js-gallery-delete"
+                        data-item-id="{{ item.id }}"
+                        title="Odebrat">
+                    <i class="bi bi-x fs-5"></i>
+                </button>
+            </div>
+        {% endfor %}
+    </div>
+</div>

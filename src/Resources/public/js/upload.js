@@ -32,6 +32,25 @@
                 </a>`;
     }
 
+    // simple card of gallery.html.twig (simple: true), keep in sync: delete control only
+    function buildSimpleGalleryItemHtml(item) {
+        const filename = escapeHtml(item.name + (item.extension ? '.' + item.extension : ''));
+        return `
+<div class="col-4 col-md-3 col-lg-2 gallery-item-col" id="gallery-item-${item.id}">
+    <div class="card card-flush shadow-sm h-100" data-item-id="${item.id}">
+        <div class="card-body p-2 d-flex flex-column">
+            <div class="position-relative mb-2">
+                ${buildPreviewHtml(item)}
+                <button type="button" class="btn btn-icon btn-sm btn-color-white bg-dark bg-opacity-25 position-absolute top-0 end-0 m-1 js-gallery-delete" data-item-id="${item.id}" title="Odebrat">
+                    <i class="bi bi-x-lg fs-6"></i>
+                </button>
+            </div>
+            <div class="fs-8 text-gray-600 text-truncate" title="${filename}">${filename}</div>
+        </div>
+    </div>
+</div>`;
+    }
+
     function buildGalleryItemHtml(item) {
         const isCover = !!item.is_cover;
         return `
@@ -60,6 +79,37 @@
             </div>
         </div>
     </div>
+</div>`;
+    }
+
+    function escapeHtml(value) {
+        const div = document.createElement('div');
+        div.textContent = value == null ? '' : String(value);
+        return div.innerHTML.replace(/"/g, '&quot;');
+    }
+
+    function formatFileSize(size) {
+        if (!size) return '';
+        const units = [[1 << 30, 'GB'], [1 << 20, 'MB'], [1 << 10, 'KB']];
+        for (const [limit, unit] of units) {
+            if (size >= limit) return (size / limit).toFixed(2) + ' ' + unit;
+        }
+        return size + ' bytes';
+    }
+
+    // chip of gallery-compact.html.twig, keep in sync
+    function buildCompactItemHtml(item) {
+        const filename = escapeHtml(item.name + (item.extension ? '.' + item.extension : ''));
+        const icon = item.is_image ? 'bi-file-earmark-image' : (item.extension === 'pdf' ? 'bi-file-earmark-pdf' : 'bi-file-earmark');
+        const size = formatFileSize(item.filesize);
+        return `
+<div class="gallery-item-col gallery-chip d-inline-flex align-items-center gap-1 border border-gray-300 rounded ps-2 pe-1 py-1" id="gallery-item-${item.id}">
+    <i class="bi ${icon} fs-6 text-gray-500"></i>
+    <a class="text-truncate text-gray-800 text-hover-primary fs-7" href="${escapeHtml(item.full)}" target="_blank" rel="noopener" title="${filename}">${filename}</a>
+    ${size ? `<span class="fs-8 text-gray-500 text-nowrap">${size}</span>` : ''}
+    <button type="button" class="btn btn-icon btn-sm btn-active-light-danger w-20px h-20px js-gallery-delete" data-item-id="${item.id}" title="Odebrat">
+        <i class="bi bi-x fs-5"></i>
+    </button>
 </div>`;
     }
 
@@ -98,7 +148,9 @@
                         const emptyState = grid.querySelector('.gallery-grid-empty');
 
                         if (itemsRow) {
-                            itemsRow.insertAdjacentHTML('beforeend', buildGalleryItemHtml(item));
+                            const builders = {compact: buildCompactItemHtml, simple: buildSimpleGalleryItemHtml};
+                            const html = (builders[grid.dataset.layout] || buildGalleryItemHtml)(item);
+                            itemsRow.insertAdjacentHTML('beforeend', html);
                             itemsRow.classList.remove('d-none');
                         }
                         if (emptyState) {

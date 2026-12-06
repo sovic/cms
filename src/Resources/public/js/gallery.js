@@ -7,6 +7,9 @@
         const modelName = grid.dataset.modelName;
         const base = `/admin/api/${model}/${modelId}/gallery/${modelName}/item`;
         const url = (itemId, action) => `${base}/${itemId}/${action}`;
+        // texts can be overridden per grid (e.g. compact attachments list)
+        const deleteConfirm = grid.dataset.deleteConfirm || 'Opravdu chcete odebrat tento obrázek?';
+        const deleteSuccess = grid.dataset.deleteSuccess || 'Obrázek byl odebrán.';
 
         function updateCountBadge(delta) {
             const badge = document.getElementById('gallery-count-badge-' + modelName);
@@ -19,7 +22,7 @@
         grid.addEventListener('click', function (e) {
             const btn = e.target.closest('.js-gallery-delete');
             if (!btn) return;
-            if (!confirm('Opravdu chcete odebrat tento obrázek?')) return;
+            if (!confirm(deleteConfirm)) return;
 
             const itemId = btn.dataset.itemId;
 
@@ -35,7 +38,7 @@
                             grid.querySelector('.gallery-grid-empty').classList.remove('d-none');
                         }
 
-                        toastr.success('Obrázek byl odebrán.');
+                        toastr.success(deleteSuccess);
                     } else {
                         toastr.error(response.data.data?.message || 'Nepodařilo se odebrat obrázek.');
                     }
@@ -115,7 +118,8 @@
     function init() {
         document.querySelectorAll('.gallery-grid').forEach(initGrid);
 
-        const containers = document.querySelectorAll('.gallery-grid-items');
+        // full grids only, compact / simple views have no ordering
+        const containers = document.querySelectorAll('.gallery-grid:not([data-layout]) .gallery-grid-items');
         if (containers.length > 0) {
             new Sortable.default(containers, {
                 draggable: '.gallery-item-col',

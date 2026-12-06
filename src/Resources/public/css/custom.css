@@ -138,6 +138,16 @@ html[data-bs-theme='dark'] .text-black {
     text-align: left;
 }
 
+/* Compact gallery (gallery-compact.html.twig), inline file chips */
+.gallery-grid[data-layout="compact"] .gallery-chip {
+    max-width: 100%;
+}
+
+/* lets a long file name truncate inside the chip */
+.gallery-grid[data-layout="compact"] .gallery-chip > a {
+    min-width: 0;
+}
+
 /* collapse toggle (data-bs-toggle="collapse") with chevron icon, rotates when expanded */
 .togglable-form-section > .bi {
     transition: transform .2s ease;

@@ -4,22 +4,24 @@ Variables:
   model_id      int     entity id
   gallery_name  string  gallery name
   upload_max_files int  max files uploaded at once
+  in_form       bool    placed inside another <form>, renders the dropzone as <div> (nested forms are invalid)
 #}
-<div class="gallery-upload mt-6 mb-6"
+{% set dropzone_tag = in_form|default(false) ? 'div' : 'form' %}
+<div class="gallery-upload my-4"
      data-model="{{ model }}"
      data-model-id="{{ model_id }}"
      data-gallery-name="{{ gallery_name }}"
      data-max-files="{{ upload_max_files }}">
-    <form class="dropzone" id="gallery-dropzone-{{ gallery_name }}">
+    <{{ dropzone_tag }} class="dropzone" id="gallery-dropzone-{{ gallery_name }}">
         <div class="dz-message needsclick">
             <i class="ki-duotone ki-file-up fs-3x text-primary">
                 <span class="path1"></span>
                 <span class="path2"></span>
             </i>
             <div class="ms-4">
-                <h3 class="fs-5 fw-bold text-gray-900 mb-1">Přetáhněte sem soubory nebo klikněte pro nahrání.</h3>
+                <h3 class="fs-6 text-gray-700 mb-1">Přetáhněte sem soubory nebo klikněte pro nahrání.</h3>
                 <span class="fs-7 fw-semibold text-gray-500">Nahrajte až {{ upload_max_files }} souborů najednou</span>
             </div>
         </div>
-    </form>
+    </{{ dropzone_tag }}>
 </div>
