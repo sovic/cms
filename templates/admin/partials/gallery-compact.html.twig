@@ -11,6 +11,7 @@ Variables:
   gallery_items    array   GalleryItemResultSet::toArray() rows
   upload_max_files int     max files uploaded at once
   empty_text       string  text shown when there are no items (optional)
+  limits           array   upload limits, GalleryConfig::toArray() (optional)
 #}
 {% set model_name = model_name ?? model %}
 {% set empty_text = empty_text ?? 'Žádné soubory.' %}
@@ -22,6 +23,7 @@ Variables:
     gallery_name: model_name,
     upload_max_files: upload_max_files,
     in_form: true,
+    limits: limits|default({}),
 }, with_context: false) }}
 
 <div class="gallery-grid"

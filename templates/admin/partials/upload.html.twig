@@ -5,13 +5,29 @@ Variables:
   gallery_name  string  gallery name
   upload_max_files int  max files uploaded at once
   in_form       bool    placed inside another <form>, renders the dropzone as <div> (nested forms are invalid)
+  limits        array   GalleryConfig::toArray() (optional): max_file_size (bytes), max_files, images_only,
+                        accepted_files; checked again by the upload API
 #}
 {% set dropzone_tag = in_form|default(false) ? 'div' : 'form' %}
+{% set limits = limits|default({}) %}
+{% set limit_texts = [] %}
+{% if limits.images_only|default(false) %}
+    {% set limit_texts = limit_texts|merge(['pouze obrázky']) %}
+{% endif %}
+{% if limits.max_file_size|default(null) %}
+    {% set limit_texts = limit_texts|merge(['max. ' ~ limits.max_file_size|format_file_size_readable ~ ' na soubor']) %}
+{% endif %}
+{% if limits.max_files|default(null) %}
+    {% set limit_texts = limit_texts|merge(['nejvýše ' ~ limits.max_files ~ ' v galerii']) %}
+{% endif %}
 <div class="gallery-upload my-4"
      data-model="{{ model }}"
      data-model-id="{{ model_id }}"
      data-gallery-name="{{ gallery_name }}"
-     data-max-files="{{ upload_max_files }}">
+     data-max-files="{{ upload_max_files }}"
+     {% if limits.max_file_size|default(null) %}data-max-file-size="{{ limits.max_file_size }}"{% endif %}
+     {% if limits.max_files|default(null) %}data-max-total="{{ limits.max_files }}"{% endif %}
+     {% if limits.accepted_files|default(null) %}data-accepted-files="{{ limits.accepted_files }}"{% endif %}>
     <{{ dropzone_tag }} class="dropzone" id="gallery-dropzone-{{ gallery_name }}">
         <div class="dz-message needsclick">
             <i class="ki-duotone ki-file-up fs-3x text-primary">
@@ -20,7 +36,9 @@ Variables:
             </i>
             <div class="ms-4">
                 <h3 class="fs-6 text-gray-700 mb-1">Přetáhněte sem soubory nebo klikněte pro nahrání.</h3>
-                <span class="fs-7 fw-semibold text-gray-500">Nahrajte až {{ upload_max_files }} souborů najednou</span>
+                <span class="fs-7 fw-semibold text-gray-500">
+                    Nahrajte až {{ upload_max_files }} souborů najednou{% if limit_texts is not empty %}, {{ limit_texts|join(', ') }}{% endif %}
+                </span>
             </div>
         </div>
     </{{ dropzone_tag }}>

@@ -1,3 +1,6 @@
 api:
   missing_params: 'Chybí povinné parametry.'
   upload_failed: 'Nahrávání selhalo: {message}'
+  file_type_not_allowed: 'Soubor typu „{extension}“ nelze do této galerie nahrát, povoleny jsou pouze obrázky.'
+  file_too_large: 'Soubor je příliš velký, maximální velikost je {max}.'
+  max_files_reached: 'Galerie je plná, obsahuje nejvýše {max, plural, one {# soubor} few {# soubory} other {# souborů}}.'

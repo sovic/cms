@@ -12,6 +12,7 @@ use Sovic\Cms\Gallery\GalleryItemResultSet;
 use Sovic\Cms\Gallery\GalleryManager;
 use Sovic\Cms\Gallery\GalleryModelResolver;
 use Sovic\Common\Controller\Trait\JsonResponseTrait;
+use Sovic\Common\Twig\FileExtension;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -38,7 +39,7 @@ class UploadController extends AdminBaseController
         methods: ['POST'],
     )]
     public function upload(
-        Request             $request,
+        Request              $request,
         FilesystemOperator   $galleryStorage,
         GalleryModelResolver $galleryModelResolver,
         TranslatorInterface  $t,
@@ -68,7 +69,41 @@ class UploadController extends AdminBaseController
         $manager->setFilesystemOperator($galleryStorage);
 
         try {
+            $config = $manager->getConfig($galleryName);
+        } catch (InvalidArgumentException $e) {
+            $this->data['message'] = $e->getMessage();
+
+            return $this->sendFail();
+        }
+
+        if (!$file->isValid()) {
+            $this->data['message'] = $t->trans('api.upload_failed', ['message' => $file->getErrorMessage()], 'upload');
+
+            return $this->sendFail();
+        }
+        $extension = strtolower($file->getClientOriginalExtension());
+        if (!$config->fileType->allowsExtension($extension)) {
+            $this->data['message'] = $t->trans('api.file_type_not_allowed', ['extension' => $extension], 'upload');
+
+            return $this->sendFail();
+        }
+        if ($config->maxFileSize !== null && $file->getSize() > $config->maxFileSize) {
+            $this->data['message'] = $t->trans(
+                'api.file_too_large',
+                ['max' => FileExtension::formatFileSizeReadable($config->maxFileSize)],
+                'upload',
+            );
+
+            return $this->sendFail();
+        }
+
+        try {
             $gallery = $manager->loadGallery($galleryName);
+            if ($config->maxFiles !== null && $gallery->getItemsCount() >= $config->maxFiles) {
+                $this->data['message'] = $t->trans('api.max_files_reached', ['max' => $config->maxFiles], 'upload');
+
+                return $this->sendFail();
+            }
             $item = $gallery->uploadFile($file);
         } catch (InvalidArgumentException $e) {
             $this->data['message'] = $e->getMessage();

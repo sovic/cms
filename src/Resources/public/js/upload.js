@@ -126,12 +126,32 @@
 
         const grid = document.querySelector('.gallery-grid[data-model="' + model + '"][data-model-id="' + modelId + '"][data-model-name="' + galleryName + '"]');
 
+        // gallery limits (GalleryConfig), the upload API checks them again
+        const maxFileSize = parseInt(container.dataset.maxFileSize, 10) || 32 * 1024 * 1024;
+        const maxTotal = parseInt(container.dataset.maxTotal, 10) || null;
+        const acceptedFiles = container.dataset.acceptedFiles || null;
+
         new Dropzone(form, {
             url: '/admin/api/upload',
             paramName: 'file',
             maxFiles: maxFiles,
-            maxFilesize: 32,
+            maxFilesize: maxFileSize / (1024 * 1024), // MB
+            acceptedFiles: acceptedFiles,
             parallelUploads: 2,
+            dictFileTooBig: 'Soubor je příliš velký ({{filesize}} MB), maximální velikost je {{maxFilesize}} MB.',
+            dictInvalidFileType: 'Tento typ souboru nelze do galerie nahrát, povoleny jsou pouze obrázky.',
+            dictMaxFilesExceeded: 'Najednou lze nahrát nejvýše {{maxFiles}} souborů.',
+            accept: function (file, done) {
+                if (maxTotal !== null) {
+                    // items already in the gallery + files accepted and still uploading in this dropzone
+                    const current = grid ? grid.querySelectorAll('.gallery-item-col').length : 0;
+                    if (current + this.getAcceptedFiles().length >= maxTotal) {
+                        done('Galerie je plná, obsahuje nejvýše ' + maxTotal + ' souborů.');
+                        return;
+                    }
+                }
+                done();
+            },
             addRemoveLinks: false,
             autoProcessQueue: true,
             params: {

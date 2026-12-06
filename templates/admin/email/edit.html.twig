@@ -83,6 +83,7 @@
                     model_name: 'email',
                     gallery_items: galleries.email.items,
                     upload_max_files: galleries.email.upload_max_files,
+                    limits: galleries.email.limits,
                     in_form: true,
                     simple: true,
                 }, with_context: false) }}
@@ -107,6 +108,7 @@
                         model_name: 'attachments',
                         gallery_items: galleries.attachments.items,
                         upload_max_files: galleries.attachments.upload_max_files,
+                        limits: galleries.attachments.limits,
                         empty_text: 'Šablona nemá žádné přílohy.',
                     }, with_context: false) }}
                     <div class="form-text">Přílohy se přidají ke každému odeslanému emailu. Nahrání i odebrání se uloží

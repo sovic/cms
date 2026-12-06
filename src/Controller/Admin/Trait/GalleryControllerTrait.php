@@ -19,8 +19,9 @@ trait GalleryControllerTrait
 
     /**
      * Assigns template variables:
-     *  - galleries: array<string, array{is_download_enabled: bool, items: array<int, array<string, mixed>>, upload_max_files: int}>
-     *      keyed by gallery name, items are GalleryItemResultSet::toArray() rows enriched with 'is_cover'
+     *  - galleries: array<string, array{is_download_enabled: bool, items: array<int, array<string, mixed>>, limits: array<string, mixed>, upload_max_files: int}>
+     *      keyed by gallery name, items are GalleryItemResultSet::toArray() rows enriched with 'is_cover',
+     *      limits are GalleryConfig::toArray() of the gallery
      *  - gallery_item_count: int
      */
     protected function assignGalleries(object $model, array $names, ?string $baseUrl = null): void
@@ -31,13 +32,20 @@ trait GalleryControllerTrait
         $galleryManager = $model->getGalleryManager();
 
         foreach ($names as $galleryName) {
+            $config = $galleryManager->getConfig($galleryName);
+            // files uploaded at once, never more than the gallery can hold
+            $uploadMaxFiles = $config->maxFiles !== null
+                ? min($this->galleryUploadMaxFiles, $config->maxFiles)
+                : $this->galleryUploadMaxFiles;
+
             $gallery = $galleryManager->getGallery($galleryName);
             if ($gallery === null) {
                 $galleries[$galleryName] = [
                     // matches GalleryManager::createGallery() defaults
                     'is_download_enabled' => false,
                     'items' => [],
-                    'upload_max_files' => $this->galleryUploadMaxFiles,
+                    'limits' => $config->toArray(),
+                    'upload_max_files' => $uploadMaxFiles,
                 ];
                 continue;
             }
@@ -56,7 +64,8 @@ trait GalleryControllerTrait
             $galleries[$galleryName] = [
                 'is_download_enabled' => $gallery->getEntity()->isDownloadEnabled(),
                 'items' => $items,
-                'upload_max_files' => $this->galleryUploadMaxFiles,
+                'limits' => $config->toArray(),
+                'upload_max_files' => $uploadMaxFiles,
             ];
             $galleryItemCount += count($items);
         }

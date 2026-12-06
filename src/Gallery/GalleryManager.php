@@ -6,6 +6,7 @@ use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
 use InvalidArgumentException;
 use League\Flysystem\FilesystemOperator;
+use Sovic\Cms\Entity\GalleryConfigurableModelInterface;
 use Sovic\Cms\Entity\GalleryModelInterface;
 use Symfony\Contracts\Service\Attribute\Required;
 
@@ -22,12 +23,26 @@ final class GalleryManager
 
     private string $modelName;
     private int $modelId;
+    private ?GalleryConfigurableModelInterface $configurableModel = null;
 
     public function __construct(GalleryModelInterface $model)
     {
         $this->modelName = $model->getGalleryModelName();
         $this->modelId = (int) $model->getGalleryModelId();
         $this->galleries = $model->getGalleryNames();
+        if ($model instanceof GalleryConfigurableModelInterface) {
+            $this->configurableModel = $model;
+        }
+    }
+
+    /**
+     * Upload limits of the gallery, defaults when the model does not configure them.
+     */
+    public function getConfig(?string $galleryName = null): GalleryConfig
+    {
+        $galleryName = $this->validateGalleryName($galleryName);
+
+        return $this->configurableModel?->getGalleryConfig($galleryName) ?? new GalleryConfig();
     }
 
     #[Required]
