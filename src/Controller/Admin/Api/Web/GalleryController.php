@@ -14,6 +14,7 @@ use Sovic\Cms\Gallery\GalleryFactory;
 use Sovic\Cms\Gallery\GalleryManager;
 use Sovic\Cms\Gallery\GalleryModelResolver;
 use Sovic\Cms\Repository\GalleryItemRepository;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Attribute\Route;
@@ -93,6 +94,59 @@ class GalleryController extends AdminBaseController
         }
 
         return $this->sendFail();
+    }
+
+    /**
+     * Images of a gallery for the TinyMCE image dialog (image_list option), plain JSON array of {title, value}.
+     * Does not create the gallery.
+     */
+    #[Route(
+        '/admin/api/{model}/{modelId}/gallery/{galleryName}/image-list',
+        name: 'admin:api:gallery:image-list',
+        requirements: ['model' => '[a-z]+', 'modelId' => '\d+', 'galleryName' => '[a-z]+'],
+        methods: ['GET'],
+    )]
+    public function imageList(
+        string               $model,
+        int                  $modelId,
+        string               $galleryName,
+        GalleryModelResolver $galleryModelResolver,
+        #[Autowire('%base_gallery_url%')]
+        string               $baseGalleryUrl,
+    ): JsonResponse {
+        $this->denyAccessUnlessGranted('ROLE_ADMIN');
+
+        $galleryModel = $galleryModelResolver->resolve($model, $modelId);
+        if ($galleryModel === null) {
+            return new JsonResponse([], 404);
+        }
+
+        $manager = new GalleryManager($galleryModel);
+        $manager->setEntityManager($this->entityManager);
+        try {
+            $gallery = $manager->getGallery($galleryName);
+        } catch (InvalidArgumentException) {
+            return new JsonResponse([], 400);
+        }
+        if ($gallery === null) {
+            return new JsonResponse([]);
+        }
+
+        $resultSet = $gallery->getItemsResultSet();
+        $resultSet->setBaseUrl($baseGalleryUrl);
+
+        $images = [];
+        foreach ($resultSet->toArray() as $item) {
+            if (!$item['is_image']) {
+                continue;
+            }
+            $images[] = [
+                'title' => $item['name'] . ($item['extension'] ? '.' . $item['extension'] : ''),
+                'value' => $item['full'],
+            ];
+        }
+
+        return new JsonResponse($images);
     }
 
     /**
