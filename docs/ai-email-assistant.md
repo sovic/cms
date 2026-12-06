@@ -19,6 +19,19 @@ The same as the page assistant: the user needs an API key and the assistant enab
 (`/admin/ai/settings`), see [ai-page-assistant.md](ai-page-assistant.md). It works for new, not yet saved
 templates too.
 
+## Routes
+
+Host apps that load the whole `vendor/sovic/cms/src/Controller` directory get the endpoint automatically. Apps that
+import sovic/cms controllers one by one must add `Admin/Api/Web/AiEmailController.php` next to the email
+controllers, otherwise the email edit form fails with *Unable to generate a URL for the named route
+"admin:api:web:ai:email:message"*:
+
+```yaml
+cms_admin_api_web_ai_email:
+    resource: '../../vendor/sovic/cms/src/Controller/Admin/Api/Web/AiEmailController.php'
+    type: attribute
+```
+
 ## How it works
 
 - `POST /admin/api/web/ai/email/{id}/message` (`id` 0 for a new template) with the request, the unsaved name,
