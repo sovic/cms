@@ -71,6 +71,52 @@ class EmailHtmlSanitizer
     ];
 
     /**
+     * CSS properties allowed in a style attribute (sanitizeStyle()): spacing, colors, text and borders.
+     * No url(), positioning or display tricks (remote resources, hidden content, overlays).
+     */
+    private const AllowedStyleProperties = [
+        'background-color',
+        'border',
+        'border-bottom',
+        'border-color',
+        'border-left',
+        'border-radius',
+        'border-right',
+        'border-style',
+        'border-top',
+        'border-width',
+        'color',
+        'font-size',
+        'font-style',
+        'font-weight',
+        'line-height',
+        'margin',
+        'margin-bottom',
+        'margin-left',
+        'margin-right',
+        'margin-top',
+        'max-width',
+        'padding',
+        'padding-bottom',
+        'padding-left',
+        'padding-right',
+        'padding-top',
+        'text-align',
+        'text-decoration',
+        'width',
+    ];
+
+    /**
+     * CSS functions allowed in style values (colors only).
+     */
+    private const AllowedStyleFunctions = [
+        'hsl',
+        'hsla',
+        'rgb',
+        'rgba',
+    ];
+
+    /**
      * Allowed link classes, used by the editor and EmailTheme (CTA button).
      */
     private const AllowedLinkClasses = [
@@ -168,6 +214,7 @@ class EmailHtmlSanitizer
 
             $sanitized = match ($name) {
                 'class' => $this->sanitizeLinkClass($value),
+                'style' => $this->sanitizeStyle($value),
                 'href' => $this->isSafeUrl($value, true) ? $value : null,
                 'src' => $this->isSafeUrl($value, false) ? $value : null,
                 'target' => $value === '_blank' ? $value : null,
@@ -188,6 +235,37 @@ class EmailHtmlSanitizer
         $classes = array_values(array_intersect($classes, self::AllowedLinkClasses));
 
         return $classes ? implode(' ', array_unique($classes)) : null;
+    }
+
+    /**
+     * Keeps only allowed properties with plain values (keywords, lengths, colors), normalized as "prop: value".
+     */
+    private function sanitizeStyle(string $value): ?string
+    {
+        $declarations = [];
+        foreach (explode(';', $value) as $declaration) {
+            $parts = explode(':', $declaration, 2);
+            if (count($parts) !== 2) {
+                continue;
+            }
+            $property = strtolower(trim($parts[0]));
+            $propertyValue = trim(preg_replace('/\s+/', ' ', $parts[1]) ?? '');
+            if (!in_array($property, self::AllowedStyleProperties, true) || $propertyValue === '') {
+                continue;
+            }
+            // letters, digits, spaces and . , % # - ( ) only: no quotes, escapes, comments, url(...) etc.
+            if (preg_match('/^[a-z0-9.,%#\s()-]+$/i', $propertyValue) !== 1) {
+                continue;
+            }
+            preg_match_all('/([a-z-]+)\s*\(/i', $propertyValue, $functions);
+            $disallowed = array_diff(array_map('strtolower', $functions[1]), self::AllowedStyleFunctions);
+            if (!empty($disallowed)) {
+                continue;
+            }
+            $declarations[$property] = $property . ': ' . $propertyValue;
+        }
+
+        return $declarations ? implode('; ', $declarations) : null;
     }
 
     private function isSafeUrl(string $url, bool $isLink): bool

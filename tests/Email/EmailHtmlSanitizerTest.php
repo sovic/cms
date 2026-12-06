@@ -1,5 +1,8 @@
-<?php /** @noinspection HtmlDeprecatedAttribute */
-
+<?php
+/** @noinspection CssUnknownTarget */
+/** @noinspection CssReplaceWithShorthandSafely */
+/** @noinspection CssInvalidPropertyValue */
+/** @noinspection HtmlDeprecatedAttribute */
 /** @noinspection HtmlUnknownTarget */
 
 namespace Sovic\Cms\Tests\Email;
@@ -41,6 +44,22 @@ final class EmailHtmlSanitizerTest extends TestCase
             'keeps div with style' => [
                 '<div style="padding: 10px" id="box" onclick="alert(1)"><p>Text</p></div>',
                 '<div style="padding: 10px"><p>Text</p></div>',
+            ],
+            'keeps safe style properties normalized' => [
+                '<div style="PADDING:10px 20px;background-color: rgb(240, 240, 240) ; text-align:center;color:#333">a</div>',
+                '<div style="padding: 10px 20px; background-color: rgb(240, 240, 240); text-align: center; color: #333">a</div>',
+            ],
+            'removes unsafe style properties and values' => [
+                '<div style="position: fixed; top: 0; display: none; background: url(https://t.example/p.gif); background-color: url(x); color: expression(alert(1)); width: calc(100% - 1px); margin: 0 auto; font-family: \'Arial\', serif">a</div>',
+                '<div style="margin: 0 auto">a</div>',
+            ],
+            'removes style without safe declarations' => [
+                '<div style="background-image: url(https://t.example/p.gif)">a</div>',
+                '<div>a</div>',
+            ],
+            'removes escaped and commented style values' => [
+                '<div style="color: re\\64; padding: 1px/**/2px">a</div>',
+                '<div>a</div>',
             ],
             'renames em to i' => [
                 '<p><em>kurzíva</em></p>',
