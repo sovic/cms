@@ -18,6 +18,21 @@ final class ConfigurationTest extends TestCase
         return (new Processor())->processConfiguration(new Configuration(), [$config]);
     }
 
+    public function testGalleryDefaults(): void
+    {
+        $gallery = $this->process([])['gallery'];
+
+        self::assertSame('/gallery', $gallery['base_url']);
+        self::assertSame(25, $gallery['upload_max_files']);
+    }
+
+    public function testGalleryBaseUrlOverride(): void
+    {
+        $gallery = $this->process(['gallery' => ['base_url' => 'https://cdn.example.com/gallery']])['gallery'];
+
+        self::assertSame('https://cdn.example.com/gallery', $gallery['base_url']);
+    }
+
     public function testAiDefaults(): void
     {
         $ai = $this->process([])['ai'];
