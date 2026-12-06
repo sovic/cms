@@ -35,8 +35,12 @@ final class EmailHtmlSanitizerTest extends TestCase
                 '<p>Příliš žluťoučký&nbsp;kůň</p>',
             ],
             'unwraps disallowed elements' => [
-                '<div><p><strong>Tučně</strong> <span style="color:red">červeně</span></p></div><table><tr><td>buňka</td></tr></table>',
+                '<section><p><strong>Tučně</strong> <span style="color:red">červeně</span></p></section><table><tr><td>buňka</td></tr></table>',
                 '<p><strong>Tučně</strong> červeně</p>buňka',
+            ],
+            'keeps div with style' => [
+                '<div style="padding: 10px" id="box" onclick="alert(1)"><p>Text</p></div>',
+                '<div style="padding: 10px"><p>Text</p></div>',
             ],
             'renames em to i' => [
                 '<p><em>kurzíva</em></p>',
