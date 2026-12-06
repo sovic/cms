@@ -32,6 +32,7 @@
             {% if is_group_actions_enabled %}
                 {{ data_list.checkbox_all() }}
             {% endif %}
+            <th class="w-50px" aria-label=""></th>
             <th class="min-w-100px" data-dt-column="1">
                 <span class="dt-column-title">Vytvořen</span>
             </th>
@@ -43,7 +44,7 @@
                     <span class="dt-column-title">Vytvořil</span>
                 </th>
             {% endif %}
-            <th class="text-end min-w-70px" data-dt-column="4" aria-label="Akce"></th>
+            <th class="text-end min-w-100px" data-dt-column="4" aria-label="Akce"></th>
         </tr>
         </thead>
         <tbody class="{{ theme.tbody_class() }}">
@@ -55,6 +56,9 @@
                         {{ data_list.checkbox(item.id) }}
                     </td>
                 {% endif %}
+                <td>
+                    {{ data_list.row_icon(item.emailId ? 'bi bi-envelope-paper-fill' : 'bi bi-envelope-paper') }}
+                </td>
                 <td>
                     <span class="fw-bold">{{ item.createdAt|date('j.n.Y')|raw }}</span>
                 </td>
@@ -81,34 +85,37 @@
                     </td>
                 {% endif %}
                 <td class="text-end">
-                    <a href="#"
-                       class="btn btn-icon btn-active-light-primary w-30px h-30px"
-                       data-bs-toggle="modal"
-                       data-bs-target="#email-preview-modal"
-                       data-preview-url="{{ path('admin:email:preview', {'id': item.id}) }}"
-                       data-preview-title="{{ item.name }}"
-                       data-preview-subject="{{ item.subject }}"
-                       data-preview-edit-url="{{ detail_url }}"
-                       title="Náhled"
-                       aria-label="Náhled">
-                        <i class="ki-duotone ki-eye fs-3">
-                            <span class="path1"></span>
-                            <span class="path2"></span>
-                            <span class="path3"></span>
-                        </i>
-                    </a>
-                    {% set actions = [] %}
-                    {% if is_admin and not item.emailId %}
-                        {% set actions = actions|merge([
-                            {
-                                'url': '#',
-                                'title': 'Archivovat',
-                                'method': 'email/' ~ item.id ~ '/delete',
-                                'class': 'text-warning'
-                            }
-                        ]) %}
-                    {% endif %}
-                    {{ data_list.actions(actions) }}
+                    {# buttons stay on one row on small screens #}
+                    <div class="d-flex justify-content-end align-items-center flex-nowrap">
+                        <a href="#"
+                           class="btn btn-icon btn-active-light-primary w-30px h-30px"
+                           data-bs-toggle="modal"
+                           data-bs-target="#email-preview-modal"
+                           data-preview-url="{{ path('admin:email:preview', {'id': item.id}) }}"
+                           data-preview-title="{{ item.name }}"
+                           data-preview-subject="{{ item.subject }}"
+                           data-preview-edit-url="{{ detail_url }}"
+                           title="Náhled"
+                           aria-label="Náhled">
+                            <i class="ki-duotone ki-eye fs-3">
+                                <span class="path1"></span>
+                                <span class="path2"></span>
+                                <span class="path3"></span>
+                            </i>
+                        </a>
+                        {% set actions = [] %}
+                        {% if is_admin and not item.emailId %}
+                            {% set actions = actions|merge([
+                                {
+                                    'url': '#',
+                                    'title': 'Archivovat',
+                                    'method': 'email/' ~ item.id ~ '/delete',
+                                    'class': 'text-warning'
+                                }
+                            ]) %}
+                        {% endif %}
+                        {{ data_list.actions(actions) }}
+                    </div>
                 </td>
             </tr>
         {% endfor %}
