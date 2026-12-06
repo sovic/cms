@@ -1,0 +1,36 @@
+{#
+    One step of a help guide, a Keen timeline item. Place the steps inside
+    <div class="timeline timeline-border-dashed">, see docs/components/help-guide/README.md.
+
+    {% embed '@CmsBundle/admin/help/guide-step.html.twig' with {number: 1, title: 'Otevřete formulář'} %}
+        {% block content %}…{% endblock %}
+    {% endembed %}
+
+    Parameters:
+    - title   string              step heading
+    - number  int|string|null     shown in the circle, default none
+    - icon    string|null         icon class shown in the circle instead of the number (e.g. 'ki-outline ki-sms')
+    - variant string              circle color: primary|success|warning|danger|info, default primary
+
+    The content block does not see imports of the embedding template, import macros again inside it.
+#}
+{% set number = number ?? null %}
+{% set icon = icon ?? null %}
+{% set variant = variant ?? 'primary' %}
+{% set variant = variant in ['primary', 'success', 'warning', 'danger', 'info'] ? variant : 'primary' %}
+<div class="timeline-item">
+    <div class="timeline-line"></div>
+    <div class="timeline-icon bg-light-{{ variant }}">
+        {% if icon %}
+            <i class="{{ icon }} fs-2 text-{{ variant }}"></i>
+        {% elseif number is not null %}
+            <span class="fw-bold fs-5 text-{{ variant }}">{{ number }}</span>
+        {% endif %}
+    </div>
+    <div class="timeline-content mb-10 mt-1 overflow-hidden">
+        <h4 class="fw-bold text-gray-900 mb-3">{{ title ?? '' }}</h4>
+        <div class="fs-6 text-gray-700">
+            {% block content %}{% endblock %}
+        </div>
+    </div>
+</div>

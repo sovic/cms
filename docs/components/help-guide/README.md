@@ -1,0 +1,123 @@
+# Help guide
+
+Step-by-step user guide (návod) in the admin help: a summary of key facts, numbered steps on a Keen timeline, tables of
+form fields with their rules, highlighted tips and a table of error messages. Meant for users who are not technically
+advanced, the texts are in Czech.
+
+| Template                                          | Shows                                                       |
+|---------------------------------------------------|-------------------------------------------------------------|
+| `@CmsBundle/admin/macros/guide.html.twig`         | macros `summary`, `part_title`, `fields`, `notice`, `errors` |
+| `@CmsBundle/admin/help/guide-step.html.twig`      | one step (timeline item), used with `{% embed %}`           |
+| `@CmsBundle/admin/help/index.html.twig`           | help page: tabs per section, accordion of items             |
+
+No CSS or JS to include: timeline, notice and badge styles are part of the admin theme (`style.bundle.css`), Keenicons
+of `plugins.bundle.css`, both loaded by the admin layout.
+
+## Help page items
+
+The help page renders `sections`, each with `value`, `title` and `items` (typically a backed enum in the host
+application). An item is shown as an accordion panel:
+
+| Key        | Type   | Description                                                                         |
+|------------|--------|-------------------------------------------------------------------------------------|
+| `question` | string | Panel heading (HTML).                                                               |
+| `answer`   | string | Short answer (HTML), for FAQ items.                                                 |
+| `template` | string | Guide template, rendered instead of `answer` (`help/admin/guides/<name>.html.twig`). |
+| `links`    | array  | Optional buttons below: `{route, params, label}`.                                   |
+
+```php
+[
+    'question' => 'Registrace nového člena přes veřejnou přihlášku',
+    'template' => 'help/admin/guides/member-registration.html.twig',
+    'links' => [
+        ['route' => 'member_create', 'params' => [], 'label' => 'Otevřít přihlášku'],
+    ],
+],
+```
+
+A section can also set `template` to replace the whole accordion (e.g. API documentation).
+
+## Parameters
+
+### `guide.summary(items)`
+
+| Parameter | Type  | Description                                                                 |
+|-----------|-------|-----------------------------------------------------------------------------|
+| `items`   | array | `{icon, label, value}`; `icon` = icon class, `value` = HTML. 3–4 items fit a row. |
+
+### `guide.part_title(title, description = null)`
+
+Heading of a group of steps (`Zájemce vyplní přihlášku`, `Co se stane po odeslání`). `description` is HTML.
+
+### `guide.fields(rows)`
+
+| Key        | Type       | Description                                                                 |
+|------------|------------|-----------------------------------------------------------------------------|
+| `label`    | string     | Field label exactly as in the form.                                         |
+| `required` | bool\|null | `true` → *Povinné*, `false` → *Nepovinné*, `null` → *Automaticky* (filled by the app), key omitted → no badge (content editor, an option of a list). |
+| `rule`     | string     | Rules and tips (HTML).                                                      |
+
+### `guide.notice(text, variant = 'primary', icon = 'ki-outline ki-information-5')`
+
+`variant`: `primary` (tip), `warning` (pitfall), `success` (result of a step, icon `ki-outline ki-check-circle`),
+`danger`, `info`. An unknown variant falls back to `primary`.
+
+### `guide.errors(rows)`
+
+`rows`: `{message, cause, fix}` — the exact message the user sees, its cause and the fix (`cause`, `fix` are HTML).
+
+### `guide-step.html.twig`
+
+| Parameter | Type              | Default   | Description                                                  |
+|-----------|-------------------|-----------|--------------------------------------------------------------|
+| `title`   | string            | `''`      | Step heading.                                                |
+| `number`  | int\|string\|null | `null`    | Shown in the circle.                                         |
+| `icon`    | string\|null      | `null`    | Icon class shown in the circle instead of the number.       |
+| `variant` | string            | `primary` | Circle color: `primary`, `success`, `warning`, `danger`, `info`. |
+
+Block `content`: the step body.
+
+## Usage
+
+```twig
+{% import '@CmsBundle/admin/macros/guide.html.twig' as guide %}
+
+<p class="fs-6 text-gray-700 mb-6">Co návod popisuje, kdo úkon dělá a jaký je výsledek.</p>
+
+{{ guide.summary([
+    {icon: 'ki-outline ki-geolocation', label: 'Kde', value: '<a href="' ~ path('member_create') ~ '">Přihláška</a>'},
+    {icon: 'ki-outline ki-profile-user', label: 'Kdo', value: 'Správce odboru'},
+    {icon: 'ki-outline ki-user-tick', label: 'Výsledek', value: 'Nový člen v odboru'},
+]) }}
+
+{{ guide.part_title('Vyplnění formuláře', 'Pole označená <span class="text-danger">*</span> jsou povinná.') }}
+
+<div class="timeline timeline-border-dashed">
+    {% embed '@CmsBundle/admin/help/guide-step.html.twig' with {number: 1, title: 'Osobní údaje'} %}
+        {% block content %}
+            {% import '@CmsBundle/admin/macros/guide.html.twig' as guide %}
+            <p class="mb-0">Vyplňte jméno a příjmení.</p>
+            {{ guide.fields([
+                {label: 'Jméno', required: true, rule: 'S velkým počátečním písmenem.'},
+                {label: 'Titul před', required: false, rule: ''},
+                {label: 'Číslo člena', required: null, rule: 'Přidělí se automaticky.'},
+            ]) }}
+            {{ guide.notice('Tip: …') }}
+        {% endblock %}
+    {% endembed %}
+
+    {% embed '@CmsBundle/admin/help/guide-step.html.twig' with {title: 'Potvrzení', icon: 'ki-outline ki-user-tick', variant: 'success'} %}
+        {% block content %}…{% endblock %}
+    {% endembed %}
+</div>
+
+{{ guide.part_title('Časté chybové hlášky') }}
+{{ guide.errors([{message: 'Neplatný e-mail', cause: 'Chybí zavináč.', fix: 'Opravte e-mail.'}]) }}
+```
+
+### Pitfalls
+
+- **An embedded block does not see the outer `{% import %}`** — import the macros again inside every `content` block
+  that uses them. `lint:twig` does not detect it, rendering fails.
+- Values marked HTML are printed with `|raw`. Pass only texts written in the template, never user data.
+- States in the text use the same badge (label and class) as the list where the user sees them.

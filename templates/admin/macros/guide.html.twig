@@ -1,0 +1,127 @@
+{#
+    Building blocks of step-by-step user guides in the admin help, see docs/components/help-guide/README.md.
+    Steps are rendered with {% embed '@CmsBundle/admin/help/guide-step.html.twig' %}.
+
+    {% import '@CmsBundle/admin/macros/guide.html.twig' as guide %}
+
+    Values documented as HTML are printed with |raw: pass only texts written by the developer, never user data.
+#}
+
+{#
+    Row of key facts above the steps (where, who, result, ...).
+    @param items list of {icon: string (icon class, e.g. 'ki-outline ki-geolocation'), label: string, value: string (HTML)}
+#}
+{% macro summary(items) %}
+    <div class="row g-4 mb-8">
+        {% for item in items %}
+            <div class="col-12 col-md-6 col-xl">
+                <div class="d-flex align-items-center h-100 border border-dashed border-gray-300 rounded px-5 py-4">
+                    {% if item.icon is defined and item.icon %}
+                        <i class="{{ item.icon }} fs-2x text-primary me-4"></i>
+                    {% endif %}
+                    <div>
+                        <div class="fs-7 text-muted fw-semibold">{{ item.label }}</div>
+                        <div class="fs-6 fw-bold text-gray-800">{{ item.value|raw }}</div>
+                    </div>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+{% endmacro %}
+
+{#
+    Heading of a group of steps.
+    @param title string
+    @param description string|null (HTML)
+#}
+{% macro part_title(title, description = null) %}
+    <div class="mt-10 mb-6">
+        <h3 class="fw-bold text-gray-900 mb-1">{{ title }}</h3>
+        {% if description %}
+            <div class="text-gray-600">{{ description|raw }}</div>
+        {% endif %}
+    </div>
+{% endmacro %}
+
+{#
+    Table of form fields with their rules.
+    @param rows list of {label: string, required?: bool|null, rule: string (HTML)}
+           required true = "Povinné", false = "Nepovinné", null = "Automaticky" (filled by the application),
+           key omitted = no badge (e.g. the content editor, a list option)
+#}
+{% macro fields(rows) %}
+    <div class="table-responsive mt-4">
+        <table class="table table-row-dashed table-row-gray-300 align-middle gs-0 gy-3 mb-0">
+            <thead>
+            <tr class="fw-bold text-muted fs-7 text-uppercase">
+                <th class="min-w-150px">Pole</th>
+                <th class="w-125px">Vyplnění</th>
+                <th>Pravidla a tipy</th>
+            </tr>
+            </thead>
+            <tbody class="fs-6">
+            {% for row in rows %}
+                <tr>
+                    <td class="fw-semibold text-gray-800">{{ row.label }}</td>
+                    <td>
+                        {% set required = row.required ?? null %}
+                        {% if row.required is not defined %}
+                            {# no badge #}
+                        {% elseif required is same as(true) %}
+                            <span class="badge badge-light-warning">Povinné</span>
+                        {% elseif required is same as(false) %}
+                            <span class="badge badge-light">Nepovinné</span>
+                        {% else %}
+                            <span class="badge badge-light-primary">Automaticky</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-gray-700">{{ (row.rule ?? '')|raw }}</td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+{% endmacro %}
+
+{#
+    Highlighted box: tip, warning or the result of a step.
+    @param text string (HTML)
+    @param variant string primary|success|warning|danger|info, default primary
+    @param icon string icon class, default 'ki-outline ki-information-5'
+#}
+{% macro notice(text, variant = 'primary', icon = 'ki-outline ki-information-5') %}
+    {% set variant = variant in ['primary', 'success', 'warning', 'danger', 'info'] ? variant : 'primary' %}
+    <div class="notice d-flex bg-light-{{ variant }} rounded border-{{ variant }} border border-dashed p-5 mt-4">
+        {% if icon %}
+            <i class="{{ icon }} fs-2x text-{{ variant }} me-4"></i>
+        {% endif %}
+        <div class="fs-6 text-gray-700 align-self-center">{{ text|raw }}</div>
+    </div>
+{% endmacro %}
+
+{#
+    Table of error messages the user may see, with cause and fix.
+    @param rows list of {message: string, cause: string (HTML), fix: string (HTML)}
+#}
+{% macro errors(rows) %}
+    <div class="table-responsive">
+        <table class="table table-row-dashed table-row-gray-300 align-middle gs-0 gy-3 mb-0">
+            <thead>
+            <tr class="fw-bold text-muted fs-7 text-uppercase">
+                <th class="min-w-200px">Hláška</th>
+                <th class="min-w-200px">Příčina</th>
+                <th class="min-w-200px">Řešení</th>
+            </tr>
+            </thead>
+            <tbody class="fs-6">
+            {% for row in rows %}
+                <tr>
+                    <td><span class="text-danger fw-semibold">{{ row.message }}</span></td>
+                    <td class="text-gray-700">{{ row.cause|raw }}</td>
+                    <td class="text-gray-700">{{ row.fix|raw }}</td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+{% endmacro %}

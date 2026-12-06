@@ -7,6 +7,7 @@ namespace.
 |---------------------------------------|-------------------------------------------|------------------------------------------------|
 | [Detail tabs](detail-tabs/README.md)  | `templates/admin/macros/detail.html.twig` | Admin detail page tabs, overflow in a dropdown |
 | [Geography maps](geography/README.md) | `templates/geography/`                    | Clickable SVG maps of CZ regions and districts |
+| [Help guide](help-guide/README.md)    | `templates/admin/macros/guide.html.twig`, `templates/admin/help/guide-step.html.twig` | Step-by-step user guides in the admin help |
 
 ## Structure
 

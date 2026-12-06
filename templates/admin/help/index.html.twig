@@ -60,7 +60,12 @@
                      aria-labelledby="heading-{{ item_id }}"
                      data-bs-parent="#accordion-{{ section.value }}">
                     <div class="accordion-body text-gray-700 ps-14">
-                        {{ item.answer|raw }}
+                        {% if item.template is defined and item.template is not empty %}
+                            {# step-by-step guide, see docs/components/help-guide/README.md #}
+                            {% include item.template %}
+                        {% else %}
+                            {{ item.answer|raw }}
+                        {% endif %}
                         {% if item.links is defined and item.links|length > 0 %}
                             <div class="mt-3 d-flex flex-wrap gap-2">
                                 {% for link in item.links %}
