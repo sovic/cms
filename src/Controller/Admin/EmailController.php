@@ -55,6 +55,17 @@ class EmailController extends AdminBaseController
         return $this->isGranted('ROLE_ADMIN');
     }
 
+    /**
+     * Whether the template form offers "Odesílatel - email". Override in the application when some templates are
+     * always sent from a fixed address (e.g. campaigns), so the field is not shown where it has no effect.
+     *
+     * @noinspection PhpUnusedParameterInspection
+     */
+    protected function isFromEmailEnabled(Email $email): bool
+    {
+        return true;
+    }
+
     #[Route(
         '/admin/email/list',
         name: 'admin:email:list',
@@ -121,7 +132,10 @@ class EmailController extends AdminBaseController
             $email = new Email();
         }
 
-        $form = $this->createForm(\Sovic\Cms\Form\Admin\Email::class, $email, ['email_list' => $emailList]);
+        $form = $this->createForm(\Sovic\Cms\Form\Admin\Email::class, $email, [
+            'email_list' => $emailList,
+            'from_email' => $this->isFromEmailEnabled($email),
+        ]);
         $form->handleRequest($request);
         if ($form->isSubmitted()) {
             if ($form->isValid()) {

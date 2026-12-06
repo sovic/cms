@@ -26,7 +26,11 @@ class Email extends AbstractType
     {
         $resolver->setDefaults([
             'email_list' => null,
+            // offer the sender address, false when the template is always sent from a fixed address
+            'from_email' => true,
         ]);
+
+        $resolver->setAllowedTypes('from_email', 'bool');
     }
 
     public function buildForm(FormBuilderInterface $builder, array $options): void
@@ -80,19 +84,21 @@ class Email extends AbstractType
             ]
         );
 
-        $builder->add(
-            'fromEmail',
-            ChoiceType::class,
-            [
-                'label' => 'Odesílatel - email',
-                'required' => false,
-                'choices' => $emailList->getDomainEmails(),
-                'choice_label' => static function (string $choice): string {
-                    return $choice;
-                },
-                'placeholder' => '-- Vyberte --',
-            ]
-        );
+        if ($options['from_email']) {
+            $builder->add(
+                'fromEmail',
+                ChoiceType::class,
+                [
+                    'label' => 'Odesílatel - email',
+                    'required' => false,
+                    'choices' => $emailList->getDomainEmails(),
+                    'choice_label' => static function (string $choice): string {
+                        return $choice;
+                    },
+                    'placeholder' => '-- Vyberte --',
+                ]
+            );
+        }
 
         $builder->add(
             'body',

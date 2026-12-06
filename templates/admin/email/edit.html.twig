@@ -27,10 +27,12 @@
         <div class="col-12">
             {{ form_row(form.subject) }}
         </div>
-        <div class="col-md-6">
-            {{ form_row(form.fromEmail) }}
-        </div>
-        <div class="col-md-6">
+        {% if form.fromEmail is defined %}
+            <div class="col-md-6">
+                {{ form_row(form.fromEmail) }}
+            </div>
+        {% endif %}
+        <div class="{{ form.fromEmail is defined ? 'col-md-6' : 'col-12' }}">
             {{ form_row(form.fromName) }}
         </div>
         <div class="col-12">
