@@ -4,22 +4,33 @@ namespace Sovic\Cms\Email;
 
 use Doctrine\ORM\EntityManagerInterface;
 use InvalidArgumentException;
+use League\Flysystem\FilesystemException;
+use League\Flysystem\FilesystemOperator;
 use Sovic\Cms\Email\Model\EmailModelInterface;
 use Sovic\Cms\Entity\Email;
 use Sovic\Cms\Entity\EmailLog;
+use Sovic\Cms\Entity\Gallery as GalleryEntity;
+use Sovic\Cms\Entity\GalleryItem;
+use Sovic\Cms\Repository\GalleryItemRepository;
 use Sovic\Common\Project\Settings;
 use Sovic\Common\Validator\EmailValidator;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 use Symfony\Component\Mailer\MailerInterface;
 use Symfony\Component\Mime\Address;
+use Symfony\Component\Mime\MimeTypes;
+use Symfony\Component\Routing\RequestContext;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Contracts\Service\Attribute\Required;
 
 class EmailManager implements EmailManagerInterface
 {
     protected EmailThemeInterface $emailTheme;
+    protected string $basePublicUrl = '';
+    protected ?RequestContext $requestContext = null;
     protected ?EmailHtmlSanitizer $htmlSanitizer = null;
     protected EntityManagerInterface $em;
+    protected ?FilesystemOperator $galleryStorage = null;
     protected MailerInterface $mailer;
     protected Settings $settings;
 
@@ -41,10 +52,52 @@ class EmailManager implements EmailManagerInterface
         $this->emailTheme = $theme;
     }
 
+    /**
+     * Origin for root-relative image URLs in the body (gallery images), falls back to the router request context.
+     */
+    #[Required]
+    public function setBasePublicUrl(
+        #[Autowire('%base_public_url%')] string $basePublicUrl = '',
+        ?RequestContext                         $requestContext = null,
+    ): void {
+        // root-relative URLs need the origin only (scheme, host, port)
+        $parts = parse_url($basePublicUrl);
+        $this->basePublicUrl = isset($parts['scheme'], $parts['host'])
+            ? $parts['scheme'] . '://' . $parts['host'] . (isset($parts['port']) ? ':' . $parts['port'] : '')
+            : '';
+        $this->requestContext = $requestContext;
+    }
+
+    protected function getBasePublicUrl(): string
+    {
+        $context = $this->requestContext;
+        if ($this->basePublicUrl !== '' || $context === null || $context->getHost() === '') {
+            return $this->basePublicUrl;
+        }
+
+        $scheme = $context->getScheme();
+        $port = match (true) {
+            $scheme === 'http' && $context->getHttpPort() !== 80 => ':' . $context->getHttpPort(),
+            $scheme === 'https' && $context->getHttpsPort() !== 443 => ':' . $context->getHttpsPort(),
+            default => '',
+        };
+
+        return $scheme . '://' . $context->getHost() . $port;
+    }
+
     #[Required]
     public function setHtmlSanitizer(EmailHtmlSanitizer $htmlSanitizer): void
     {
         $this->htmlSanitizer = $htmlSanitizer;
+    }
+
+    /**
+     * Storage of gallery files, needed to send email template attachments.
+     */
+    #[Required]
+    public function setGalleryStorage(?FilesystemOperator $galleryStorage = null): void
+    {
+        $this->galleryStorage = $galleryStorage;
     }
 
     #[Required]
@@ -76,7 +129,10 @@ class EmailManager implements EmailManagerInterface
         }
 
         $message = $this->buildMessage($email, $data, $emailTo, $sender, $replyTo);
-        $error = $this->sendMessage($message, $transportId);
+        $error = $this->attachFiles($message, $email);
+        if (null === $error) {
+            $error = $this->sendMessage($message, $transportId);
+        }
 
         if ($log) {
             $this->log($model->getId(), $message, $error);
@@ -115,7 +171,27 @@ class EmailManager implements EmailManagerInterface
 
     protected function getSanitizedBody(Email $email): string
     {
-        return ($this->htmlSanitizer ?? new EmailHtmlSanitizer())->sanitize($email->getBody());
+        $body = ($this->htmlSanitizer ?? new EmailHtmlSanitizer())->sanitize($email->getBody());
+
+        return $this->absolutizeImageUrls($body);
+    }
+
+    /**
+     * Email clients cannot load root-relative URLs (/gallery/...), prefix them with the public base URL.
+     */
+    protected function absolutizeImageUrls(string $html): string
+    {
+        $baseUrl = $this->getBasePublicUrl();
+        if ($baseUrl === '') {
+            return $html;
+        }
+
+        // sanitized HTML, attributes are always double-quoted
+        return preg_replace_callback(
+            '/(<img\b[^>]*\ssrc=")(\/(?!\/)[^"]*)"/i',
+            static fn(array $matches): string => $matches[1] . $baseUrl . $matches[2] . '"',
+            $html,
+        ) ?? $html;
     }
 
     public function sendTest(Email $email, string $emailTo): bool
@@ -123,9 +199,74 @@ class EmailManager implements EmailManagerInterface
         $message = $this->buildMessage($email, [], $emailTo);
         $message->subject('(TEST) ' . $email->getSubject());
 
-        $error = $this->sendMessage($message);
+        $error = $this->attachFiles($message, $email);
+        if (null === $error) {
+            $error = $this->sendMessage($message);
+        }
 
         return null === $error;
+    }
+
+    /**
+     * Attaches all files of the email template attachments gallery (EmailTemplate), in gallery order.
+     * The email is not sent without its attachments, returns an error instead.
+     */
+    protected function attachFiles(\Symfony\Component\Mime\Email $message, Email $email): ?string
+    {
+        $items = $this->getAttachmentItems($email);
+        if (empty($items)) {
+            return null;
+        }
+        if (null === $this->galleryStorage) {
+            return 'Attachment error: gallery storage is not configured';
+        }
+
+        $mimeTypes = MimeTypes::getDefault();
+        foreach ($items as $item) {
+            $path = $item->getPath();
+            if (empty($path)) {
+                return 'Attachment error: gallery item ' . $item->getId() . ' has no file';
+            }
+
+            try {
+                // read as string, a stream could not be serialized for async (messenger) sending
+                $body = $this->galleryStorage->read($path);
+            } catch (FilesystemException $e) {
+                return 'Attachment error [' . $item->getId() . ']: ' . $e->getMessage();
+            }
+
+            $extension = (string) $item->getExtension();
+            $filename = ($item->getName() ?: (string) $item->getId()) . ($extension !== '' ? '.' . $extension : '');
+            $contentType = $extension !== '' ? ($mimeTypes->getMimeTypes($extension)[0] ?? null) : null;
+
+            $message->attach($body, $filename, $contentType);
+        }
+
+        return null;
+    }
+
+    /**
+     * @return GalleryItem[]
+     */
+    protected function getAttachmentItems(Email $email): array
+    {
+        $gallery = $this->em->getRepository(GalleryEntity::class)->findOneBy([
+            'model' => EmailTemplate::GalleryModelName,
+            'modelId' => $email->getId(),
+            'name' => EmailTemplate::AttachmentsGalleryName,
+        ]);
+        if (null === $gallery) {
+            return [];
+        }
+
+        /** @var GalleryItemRepository $repo */
+        $repo = $this->em->getRepository(GalleryItem::class);
+
+        // the query left-joins items, an empty gallery returns a null row
+        return array_values(array_filter(
+            $repo->findByGallery($gallery),
+            static fn(?GalleryItem $item) => $item instanceof GalleryItem && !$item->isTemp(),
+        ));
     }
 
     public function log(EmailIdInterface $emailId, \Symfony\Component\Mime\Email $message, ?string $error = null): void
