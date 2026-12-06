@@ -48,7 +48,7 @@ class Email extends AbstractType
             'name',
             TextType::class,
             [
-                'label' => 'Název',
+                'label' => 'Název (pro administraci)',
                 'required' => true,
                 'attr' => [
                     'length' => 200,
