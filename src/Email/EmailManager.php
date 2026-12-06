@@ -33,11 +33,22 @@ class EmailManager implements EmailManagerInterface
     protected ?FilesystemOperator $galleryStorage = null;
     protected MailerInterface $mailer;
     protected Settings $settings;
+    protected ?EmailSettingsInterface $emailSettings = null;
 
     #[Required]
     public function setEntityManager(EntityManagerInterface $em): void
     {
         $this->em = $em;
+    }
+
+    /**
+     * Optional, provided by the application; a TemplateSenderSettingsInterface implementation sets the sender and
+     * transport of template test emails.
+     */
+    #[Required]
+    public function setEmailSettings(?EmailSettingsInterface $emailSettings = null): void
+    {
+        $this->emailSettings = $emailSettings;
     }
 
     #[Required]
@@ -200,9 +211,19 @@ class EmailManager implements EmailManagerInterface
         $message = $this->buildMessage($email, [], $emailTo);
         $message->subject('(TEST) ' . $email->getSubject());
 
+        // same sender and transport as the real send of the template, when the application fixes them
+        $transportId = null;
+        if ($this->emailSettings instanceof TemplateSenderSettingsInterface) {
+            $from = $this->emailSettings->getTemplateFromAddress($email);
+            if ($from !== null) {
+                $message->from(new Address($from->getAddress(), $email->getFromName() ?: $from->getName()));
+            }
+            $transportId = $this->emailSettings->getTemplateTransport($email);
+        }
+
         $error = $this->attachFiles($message, $email);
         if (null === $error) {
-            $error = $this->sendMessage($message);
+            $error = $this->sendMessage($message, $transportId);
         }
 
         return null === $error;
