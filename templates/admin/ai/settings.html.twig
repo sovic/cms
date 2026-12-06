@@ -39,7 +39,7 @@
 
 {% block edit_card %}
     <div class="{{ theme.card_class() }}">
-        {{ form_macro.card_header('AI asistent', '') }}
+        {{ form_macro.card_header('AI asistent', icon: 'bi bi-stars') }}
 
         <div class="card-body">
             <div class="alert {{ has_api_key ? 'alert-success' : 'alert-warning' }} d-flex align-items-center mb-8">

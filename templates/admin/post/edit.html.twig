@@ -125,7 +125,7 @@
 
 {% block edit_card %}
     <div class="{{ theme.card_class() }}">
-        {{ form_macro.card_header('Editace příspěvku') }}
+        {{ form_macro.card_header('Editace příspěvku', icon: 'bi bi-file-earmark-text') }}
 
         <div class="card-body">
             {{ block('edit_form') }}

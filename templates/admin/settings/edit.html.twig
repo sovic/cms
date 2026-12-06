@@ -7,7 +7,7 @@
 {% block content %}
     <div class="app-container container">
         <div class="{{ theme.card_class() }}">
-            {{ form_macro.card_header('Editace nastavení') }}
+            {{ form_macro.card_header('Editace nastavení', icon: 'bi bi-gear') }}
 
             <div class="card-body">
                 {{ block('edit_form') }}

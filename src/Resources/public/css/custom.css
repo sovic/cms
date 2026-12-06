@@ -275,3 +275,13 @@ html[data-bs-theme='dark'] .text-black {
     outline: 2px solid currentColor;
     outline-offset: 2px;
 }
+
+/* dashed bottom line of a card header, card-flush removes the header border with !important */
+.card > .card-header.card-header-dashed {
+    border-bottom: 1px dashed var(--bs-border-dashed-color) !important;
+}
+
+/* heading font sits high in its line box, keep the title visually centered */
+.card-header-heading {
+    padding-top: 1px;
+}

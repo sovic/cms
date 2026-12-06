@@ -90,19 +90,52 @@
     </label>
 {% endmacro %}
 
-{% macro card_header(title, toolbar) %}
+{#
+    Card header of edit / detail pages.
+    title     - HTML, rendered raw
+    toolbar   - HTML (buttons), rendered raw on the right side
+    back_url  - shows the back button on the right side, after the toolbar
+    subtitle  - plain text below the title (name of the edited item, ...)
+    dashed    - dashed bottom line, set false for a card with the header only
+    icon      - icon classes shown in a box before the title (e.g. 'bi bi-person-add', 'ki-outline ki-sms')
+#}
+{% macro card_header(title, toolbar = '', back_url = null, subtitle = null, dashed = true, icon = null) %}
     {% import '@CmsBundle/admin/macros/theme.html.twig' as theme %}
 
-    <div class="{{ theme.card_header_class() }}">
-        <div class="card-title">
-            <h2>
-                {{ title|raw }}
-            </h2>
+    <div class="{{ theme.card_header_class()|trim }}{{ dashed ? ' card-header-dashed' }}">
+        <div class="card-title d-flex flex-nowrap align-items-center gap-4 m-0 min-w-0">
+            {% if icon %}
+                <div class="symbol symbol-40px flex-shrink-0">
+                    <span class="symbol-label bg-light">
+                        <i class="{{ icon }} fs-2 text-gray-700"></i>
+                    </span>
+                </div>
+            {% endif %}
+            <div class="d-flex flex-column min-w-0">
+                <h2 class="card-header-heading fw-bold text-gray-900 m-0">
+                    {{ title|raw }}
+                </h2>
+                {% if subtitle %}
+                    <span class="text-gray-500 fw-semibold fs-6 mt-1 text-truncate">{{ subtitle }}</span>
+                {% endif %}
+            </div>
         </div>
 
-        <div class="card-toolbar flex-row-fluid justify-content-end gap-5">
-            {{ toolbar|default('')|raw }}
-        </div>
+        {% if toolbar or back_url %}
+            <div class="card-toolbar flex-row-fluid justify-content-end align-items-center gap-5">
+                {{ toolbar|raw }}
+                {% if back_url %}
+                    <a href="{{ back_url }}"
+                       class="btn btn-icon btn-light btn-active-light-primary w-40px h-40px flex-shrink-0"
+                       aria-label="Zpět na seznam"
+                       data-bs-toggle="tooltip"
+                       data-bs-placement="bottom"
+                       title="Zpět na seznam">
+                        <i class="ki-outline ki-arrow-left fs-2"></i>
+                    </a>
+                {% endif %}
+            </div>
+        {% endif %}
     </div>
 {% endmacro %}
 
