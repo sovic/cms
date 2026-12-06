@@ -99,6 +99,7 @@ class EmailController extends AdminBaseController
         int                    $id,
         EmailSettingsInterface $emailList,
         EmailHtmlSanitizer     $htmlSanitizer,
+        EmailManager           $emailManager,
         EmailTemplateFactory   $emailTemplateFactory,
         EntityManagerInterface $em,
         Request                $request,
@@ -128,7 +129,9 @@ class EmailController extends AdminBaseController
                 if ($operator instanceof UserEntityInterface && !$email->getCreator()) {
                     $email->setCreator($operator);
                 }
-                $email->setBody($htmlSanitizer->sanitize($email->getBody()));
+                // absolute image URLs, the body is sent as stored (also by app campaigns) and mail clients
+                // cannot load root-relative ones (/gallery/...)
+                $email->setBody($emailManager->absolutizeImageUrls($htmlSanitizer->sanitize($email->getBody())));
 
                 $em->persist($email);
                 $em->flush();

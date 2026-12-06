@@ -177,9 +177,10 @@ class EmailManager implements EmailManagerInterface
     }
 
     /**
-     * Email clients cannot load root-relative URLs (/gallery/...), prefix them with the public base URL.
+     * Email clients cannot load root-relative URLs (/gallery/...), prefix them with the public base URL
+     * (base_public_url origin, or the current request / router default_uri).
      */
-    protected function absolutizeImageUrls(string $html): string
+    public function absolutizeImageUrls(string $html): string
     {
         $baseUrl = $this->getBasePublicUrl();
         if ($baseUrl === '') {

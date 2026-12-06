@@ -98,6 +98,7 @@ class GalleryController extends AdminBaseController
 
     /**
      * Images of a gallery for the TinyMCE image dialog (image_list option), plain JSON array of {title, value}.
+     * Values are absolute URLs (base_public_url origin, or the current request), so they work in emails too.
      * Does not create the gallery.
      */
     #[Route(
@@ -111,8 +112,11 @@ class GalleryController extends AdminBaseController
         int                  $modelId,
         string               $galleryName,
         GalleryModelResolver $galleryModelResolver,
+        Request              $request,
         #[Autowire('%base_gallery_url%')]
         string               $baseGalleryUrl,
+        #[Autowire('%base_public_url%')]
+        string               $basePublicUrl,
     ): JsonResponse {
         $this->denyAccessUnlessGranted('ROLE_ADMIN');
 
@@ -135,6 +139,12 @@ class GalleryController extends AdminBaseController
         $resultSet = $gallery->getItemsResultSet();
         $resultSet->setBaseUrl($baseGalleryUrl);
 
+        // origin for root-relative URLs (base_gallery_url /gallery)
+        $parts = parse_url($basePublicUrl);
+        $origin = isset($parts['scheme'], $parts['host'])
+            ? $parts['scheme'] . '://' . $parts['host'] . (isset($parts['port']) ? ':' . $parts['port'] : '')
+            : $request->getSchemeAndHttpHost();
+
         $images = [];
         foreach ($resultSet->toArray() as $item) {
             if (!$item['is_image']) {
@@ -142,7 +152,9 @@ class GalleryController extends AdminBaseController
             }
             $images[] = [
                 'title' => $item['name'] . ($item['extension'] ? '.' . $item['extension'] : ''),
-                'value' => $item['full'],
+                'value' => str_starts_with($item['full'], '/') && !str_starts_with($item['full'], '//')
+                    ? $origin . $item['full']
+                    : $item['full'],
             ];
         }
 

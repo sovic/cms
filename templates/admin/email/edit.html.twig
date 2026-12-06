@@ -160,6 +160,7 @@
                 <div class="actions-wrapper">
                     <a href="#"
                        data-method="email/{{ email.id }}/test"
+                       data-reload="0"
                        class="btn btn-info px-20 action-button"
                        data-bs-toggle="tooltip"
                        data-bs-placement="bottom"
@@ -195,6 +196,7 @@
             italic: {inline: 'i'},
         },
         valid_elements: 'p,strong,i,br,a[class|href|target|title|rel],ul,ol,li,img[src|alt|title|width|height],h1,h2,h3,h4,h5,h6',
+        convert_urls: false,
         extended_valid_elements: '',
     }|merge(editing ? {
         image_list: path('admin:api:gallery:image-list', {model: 'email', modelId: email.id, galleryName: 'email'}),

@@ -246,7 +246,9 @@
             }
             KTApp.hidePageLoading();
         }).catch(function (error) {
-            let msg = error.response.data.data.errors.concat('\n')
+            // JSend fail with errors (list) or message
+            const data = error.response?.data?.data || {};
+            const msg = Array.isArray(data.errors) ? data.errors.join('\n') : (data.message || 'Akce se nezdařila.');
             toastr.error(msg);
             KTApp.hidePageLoading();
         });

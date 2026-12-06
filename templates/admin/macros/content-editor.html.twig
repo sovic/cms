@@ -57,6 +57,11 @@
             {% if editor_options is not empty %}
             Object.assign(options, {{ editor_options|json_encode|raw }});
             {% endif %}
+            // convert_urls: false keeps URLs as entered (e.g. absolute image URLs in emails),
+            // the converter callback runs even then and would strip the host of same-site URLs
+            if (options.convert_urls === false) {
+                delete options.urlconverter_callback;
+            }
 
             tinymce.init(options);
         }
