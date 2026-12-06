@@ -15,6 +15,28 @@ return static function (ContainerConfigurator $container): void {
             '../../Ai/Exception/',
         ]);
 
+    // admin controllers, public (project) controllers are registered by the app, they need the project setup
+    $services->load('Sovic\\Cms\\Controller\\Admin\\', '../../Controller/Admin/')
+        ->exclude([
+            '../../Controller/Admin/Trait/',
+            '../../Controller/Admin/Api/Trait/',
+        ])
+        ->tag('controller.service_arguments');
+
+    // admin form types (constructor dependencies, tagged form.type by autoconfigure)
+    $services->load('Sovic\\Cms\\Form\\', '../../Form/')
+        ->exclude([
+            '../../Form/Admin/Trait/',
+            '../../Form/FormTheme.php',
+        ]);
+
+    // email, the app may override the aliases (own manager / theme with options);
+    // Sovic\Cms\Email\EmailSettingsInterface (email list) is always provided by the app
+    $services->set(\Sovic\Cms\Email\EmailManager::class);
+    $services->alias(\Sovic\Cms\Email\EmailManagerInterface::class, \Sovic\Cms\Email\EmailManager::class);
+    $services->set(\Sovic\Cms\Email\EmailTheme::class);
+    $services->alias(\Sovic\Cms\Email\EmailThemeInterface::class, \Sovic\Cms\Email\EmailTheme::class);
+
     $services->set(\Sovic\Cms\Email\EmailHtmlSanitizer::class);
 
     // email template attachments (gallery), the provider is tagged by autoconfigure (GalleryModelProviderInterface)
