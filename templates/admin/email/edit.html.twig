@@ -83,14 +83,14 @@
                 </button>
             {% else %}
                 {# not available (missing API key or disabled), link to settings in new tab to keep unsaved edits #}
-                <a class="btn btn-light text-muted"
+                <a class="btn btn-icon btn-light"
                    href="{{ path('admin:ai:settings') }}"
                    target="_blank"
+                   aria-label="AI asistent není aktivní"
                    data-bs-toggle="tooltip"
                    data-bs-placement="top"
                    title="AI asistent není aktivní, zapněte jej a zadejte API klíč v nastavení">
-                    <i class="bi bi-stars me-1 text-muted"></i>
-                    AI asistent
+                    <i class="bi bi-stars fs-4 text-muted"></i>
                 </a>
             {% endif %}
 

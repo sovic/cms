@@ -83,8 +83,10 @@ User-facing docs are in `docs/ai-*.md`, one file per assistant, linked from `doc
 
 - `ai_enabled`: button `btn-light-success` with `bi bi-stars` and the label *AI asistent*, id
   `ai-{section}-assistant-toggle` (drawer toggle).
-- Not enabled: the same button as a muted link to `admin:ai:settings` in a new tab (keeps unsaved edits), with the
-  tooltip *AI asistent není aktivní, zapněte jej a zadejte API klíč v nastavení*.
+- Not enabled: only an icon button (`btn btn-icon btn-light`, muted `bi bi-stars`, no label) linking to
+  `admin:ai:settings` in a new tab (keeps unsaved edits), with `aria-label` and the tooltip *AI asistent není
+  aktivní, zapněte jej a zadejte API klíč v nastavení*. In a sidebar of full-width buttons (page / post edit), put
+  it in a `d-flex gap-2` row next to the public link button (`flex-grow-1`), never on a row of its own.
 
 ### Drawer (`templates/admin/partials/ai-{section}-assistant-drawer.html.twig`)
 
@@ -106,7 +108,7 @@ User-facing docs are in `docs/ai-*.md`, one file per assistant, linked from `doc
 
 ### JavaScript (`src/Resources/public/js/ai-{section}-assistant.js`)
 
-- Plain JS IIFE, `'use strict'`, prototype class initialised on `DOMContentLoaded` when the drawer exists. Uses the
+- Plain JS IIFE, `'use strict'`, prototype class initialized on `DOMContentLoaded` when the drawer exists. Uses the
   admin globals `axios`, `toastr`, `tinymce`, `bootstrap`.
 - Included in the template's `javascripts` block only when `ai_enabled`.
 - `REQUEST_TIMEOUT` longer than the server chain (250 s, see the timeout table in `docs/ai-page-assistant.md`).
@@ -120,7 +122,7 @@ User-facing docs are in `docs/ai-*.md`, one file per assistant, linked from `doc
 
 - Unit test the prompt builder (`tests/Ai/{Section}PromptBuilderTest.php`): context in the prompt, empty values,
   schema fields, stable system prompt.
-- Sanitizer behaviour for new allowed markup goes to the sanitizer test.
+- Sanitizer behavior for new allowed markup goes to the sanitizer test.
 - Tests run in the `sovic-web-dev` container (`docker exec -w /var/www/cms sovic-web-dev vendor/bin/phpunit`),
   host PHP lacks extensions.
 

@@ -67,11 +67,25 @@
             <div class="card-body pt-8 d-flex flex-column gap-3">
                 {{ form_macro.section_header('Odkazy') }}
 
-                <a class="btn btn-flex btn-sm btn-light-primary w-100"
-                   href="{{ page_public_url }}" target="_blank">
-                    <i class="bi bi-globe me-1"></i>
-                    Stránka na webu
-                </a>
+                <div class="d-flex gap-2">
+                    <a class="btn btn-flex btn-sm btn-light-primary flex-grow-1"
+                       href="{{ page_public_url }}" target="_blank">
+                        <i class="bi bi-globe me-1"></i>
+                        Stránka na webu
+                    </a>
+                    {% if editing and not ai_enabled|default(false) %}
+                        {# not available (missing API key or disabled), link to settings in new tab to keep unsaved edits #}
+                        <a class="btn btn-sm btn-icon btn-light flex-shrink-0"
+                           href="{{ path('admin:ai:settings') }}"
+                           target="_blank"
+                           aria-label="AI asistent není aktivní"
+                           data-bs-toggle="tooltip"
+                           data-bs-placement="top"
+                           title="AI asistent není aktivní, zapněte jej a zadejte API klíč v nastavení">
+                            <i class="bi bi-stars fs-5 text-muted"></i>
+                        </a>
+                    {% endif %}
+                </div>
                 {% if editing and ai_enabled|default(false) %}
                     <button type="button"
                             class="btn btn-flex btn-sm btn-light-success w-100"
@@ -79,18 +93,6 @@
                         <i class="bi bi-stars me-1"></i>
                         AI asistent
                     </button>
-                {% elseif editing %}
-                    {# not available (missing API key or disabled), link to settings in new tab to keep unsaved edits #}
-                    <a class="btn btn-flex btn-sm btn-light text-muted w-100"
-                       href="{{ path('admin:ai:settings') }}"
-                       target="_blank"
-                       data-bs-toggle="tooltip"
-                       data-bs-placement="top"
-                       title="AI asistent není aktivní, zapněte jej a zadejte API klíč v nastavení">
-                        <i class="bi bi-stars me-1 text-muted"></i>
-                        AI asistent
-                        <i class="bi bi-gear ms-auto text-muted"></i>
-                    </a>
                 {% endif %}
             </div>
         </div>
