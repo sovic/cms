@@ -4,12 +4,15 @@ namespace Sovic\Cms\Controller\Admin;
 
 use Doctrine\ORM\EntityManagerInterface;
 use Sovic\Cms\Controller\Admin\Trait\AiControllerTrait;
+use Sovic\Cms\Controller\Admin\Trait\GalleryControllerTrait;
 use Sovic\Cms\Controller\Admin\Trait\SettingsTrait;
 use Sovic\Cms\Controller\Trait\ControllerAccessTrait;
 use Sovic\Cms\Email\EmailHtmlSanitizer;
 use Sovic\Cms\Email\EmailManager;
 use Sovic\Cms\Email\EmailSearchRequest;
 use Sovic\Cms\Email\EmailSettingsInterface;
+use Sovic\Cms\Email\EmailTemplate;
+use Sovic\Cms\Email\EmailTemplateFactory;
 use Sovic\Cms\Entity\Email;
 use Sovic\Cms\Enum\MailerSettingKey;
 use Sovic\Cms\Form\Admin\EmailSettingsBrandingForm;
@@ -17,6 +20,7 @@ use Sovic\Cms\Form\Admin\EmailSettingsGeneralForm;
 use Sovic\Cms\Repository\EmailRepository;
 use Sovic\Common\DataList\Enum\VisibilityId;
 use Sovic\Common\Project\SettingGroupId;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -28,6 +32,7 @@ class EmailController extends AdminBaseController
 {
     use AiControllerTrait;
     use ControllerAccessTrait;
+    use GalleryControllerTrait;
     use SettingsTrait;
 
     protected function isAttributeGranted(string $attribute): bool
@@ -94,9 +99,12 @@ class EmailController extends AdminBaseController
         int                    $id,
         EmailSettingsInterface $emailList,
         EmailHtmlSanitizer     $htmlSanitizer,
+        EmailTemplateFactory   $emailTemplateFactory,
         EntityManagerInterface $em,
         Request                $request,
         TranslatorInterface    $t,
+        #[Autowire('%base_gallery_url%')]
+        string                 $baseGalleryUrl,
     ): Response {
         $this->getRouteAccessDecision('admin:email:edit');
 
@@ -141,6 +149,16 @@ class EmailController extends AdminBaseController
 
         $emailId = $email->getEmailId();
         $editing = $id > 0;
+
+        // galleries (body images, attachments) are available once the template is saved
+        if ($editing) {
+            $model = $emailTemplateFactory->loadByEntity($email);
+            $this->assignGalleries(
+                $model,
+                [EmailTemplate::GalleryModelName, EmailTemplate::AttachmentsGalleryName],
+                $baseGalleryUrl,
+            );
+        }
 
         $this->assign('ai_enabled', $this->isAiEnabled($em));
         $this->assign('editing', $editing);
