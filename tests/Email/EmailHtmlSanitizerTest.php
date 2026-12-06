@@ -1,4 +1,5 @@
 <?php
+/** @noinspection HtmlRequiredAltAttribute */
 /** @noinspection CssUnknownTarget */
 /** @noinspection CssReplaceWithShorthandSafely */
 /** @noinspection CssInvalidPropertyValue */
@@ -40,6 +41,18 @@ final class EmailHtmlSanitizerTest extends TestCase
             'unwraps disallowed elements' => [
                 '<section><p><strong>Tučně</strong> <span style="color:red">červeně</span></p></section><table><tr><td>buňka</td></tr></table>',
                 '<p><strong>Tučně</strong> červeně</p>buňka',
+            ],
+            'limits image width, keeps aspect ratio' => [
+                '<p><img src="https://example.com/a.jpg" alt="" width="1920" height="1080"></p>',
+                '<p><img src="https://example.com/a.jpg" alt="" width="600" height="338"></p>',
+            ],
+            'limits image width without height' => [
+                '<p><img src="https://example.com/a.jpg" width="800"></p>',
+                '<p><img src="https://example.com/a.jpg" width="600"></p>',
+            ],
+            'keeps smaller image size' => [
+                '<p><img src="https://example.com/a.jpg" width="600" height="400"><img src="https://example.com/b.jpg" width="120"></p>',
+                '<p><img src="https://example.com/a.jpg" width="600" height="400"><img src="https://example.com/b.jpg" width="120"></p>',
             ],
             'keeps div with style' => [
                 '<div style="padding: 10px" id="box" onclick="alert(1)"><p>Text</p></div>',

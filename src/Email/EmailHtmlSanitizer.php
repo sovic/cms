@@ -14,6 +14,11 @@ use DOMText;
 class EmailHtmlSanitizer
 {
     /**
+     * Max image width in px, the email layout is 600px wide (templates/email/default.html.twig).
+     */
+    public const MaxImageWidth = 600;
+
+    /**
      * Allowed elements with their allowed attributes.
      */
     private const AllowedElements = [
@@ -192,8 +197,12 @@ class EmailHtmlSanitizer
             }
 
             $this->sanitizeAttributes($node, $tag);
-            if ($tag === 'img' && !$node->hasAttribute('src')) {
-                $parent->removeChild($node);
+            if ($tag === 'img') {
+                if (!$node->hasAttribute('src')) {
+                    $parent->removeChild($node);
+                    continue;
+                }
+                $this->limitImageSize($node);
             }
         }
     }
@@ -238,6 +247,24 @@ class EmailHtmlSanitizer
     }
 
     /**
+     * Width over MaxImageWidth is reduced to it, height scaled to keep the aspect ratio. Outlook sizes images by
+     * the attributes only, other clients also get max-width: 100% from EmailTheme.
+     */
+    private function limitImageSize(DOMElement $img): void
+    {
+        $width = (int) $img->getAttribute('width');
+        if ($width <= self::MaxImageWidth) {
+            return;
+        }
+
+        $height = (int) $img->getAttribute('height');
+        $img->setAttribute('width', (string) self::MaxImageWidth);
+        if ($height > 0) {
+            $img->setAttribute('height', (string) max(1, (int) round($height * self::MaxImageWidth / $width)));
+        }
+    }
+
+    /**
      * Keeps only allowed properties with plain values (keywords, lengths, colors), normalized as "prop: value".
      */
     private function sanitizeStyle(string $value): ?string
@@ -250,7 +277,7 @@ class EmailHtmlSanitizer
             }
             $property = strtolower(trim($parts[0]));
             $propertyValue = trim(preg_replace('/\s+/', ' ', $parts[1]) ?? '');
-            if (!in_array($property, self::AllowedStyleProperties, true) || $propertyValue === '') {
+            if ($propertyValue === '' || !in_array($property, self::AllowedStyleProperties, true)) {
                 continue;
             }
             // letters, digits, spaces and . , % # - ( ) only: no quotes, escapes, comments, url(...) etc.

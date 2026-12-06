@@ -63,6 +63,44 @@
                 delete options.urlconverter_callback;
             }
 
+            // max_image_width (px, own option): images are shown and sized at most this wide, a larger width
+            // (image dialog, resize handles, pasted content) is reduced keeping the aspect ratio
+            const maxImageWidth = parseInt(options.max_image_width, 10) || 0;
+            delete options.max_image_width;
+            if (maxImageWidth > 0) {
+                options.content_style = (options.content_style || '') + ' img { max-width: ' + maxImageWidth + 'px; height: auto; }';
+                const parentSetup = options.setup;
+                options.setup = function (editor) {
+                    if (parentSetup) {
+                        parentSetup(editor);
+                    }
+                    const limitImage = function (img) {
+                        // attribute size first, natural size of a loaded image without attributes
+                        const width = parseInt(img.getAttribute('width'), 10) || img.naturalWidth;
+                        const height = parseInt(img.getAttribute('height'), 10) || img.naturalHeight;
+                        if (!width || width <= maxImageWidth) {
+                            return;
+                        }
+                        editor.dom.setAttribs(img, {
+                            width: maxImageWidth,
+                            height: height ? Math.max(1, Math.round(height * maxImageWidth / width)) : null,
+                        });
+                    };
+                    const limitImages = function () {
+                        editor.getBody().querySelectorAll('img').forEach(limitImage);
+                    };
+                    editor.on('init', function () {
+                        // natural size is known only after the image loads
+                        editor.getBody().addEventListener('load', function (e) {
+                            if (e.target.tagName === 'IMG') {
+                                limitImage(e.target);
+                            }
+                        }, true);
+                    });
+                    editor.on('SetContent NodeChange ObjectResized', limitImages);
+                };
+            }
+
             tinymce.init(options);
         }
     </script>

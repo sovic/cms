@@ -43,4 +43,20 @@ final class EmailThemeTest extends TestCase
         self::assertStringNotContainsString('btn-primary', $html);
         self::assertStringContainsString('Text-decoration: underline;', $html);
     }
+
+    public function testImagesAreResponsive(): void
+    {
+        $settings = $this->createStub(Settings::class);
+        $settings->method('get')->willReturn(null);
+        $html = (new EmailTheme($settings))->getFormattedHtml(
+            '<p><img src="https://example.com/a.jpg" alt="" width="600" height="300"><IMG style="width: 10px" src="b.jpg"></p>',
+        );
+
+        self::assertStringContainsString(
+            '<img style="max-width: 100%; height: auto;" src="https://example.com/a.jpg" alt="" width="600" height="300">',
+            $html,
+        );
+        // existing style is kept
+        self::assertStringContainsString('<IMG style="width: 10px" src="b.jpg">', $html);
+    }
 }

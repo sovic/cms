@@ -197,6 +197,7 @@
         },
         valid_elements: 'p,div[class|style],strong,i,br,a[class|href|target|title|rel],ul,ol,li,img[src|alt|title|width|height],h1,h2,h3,h4,h5,h6',
         convert_urls: false,
+        max_image_width: constant('Sovic\\Cms\\Email\\EmailHtmlSanitizer::MaxImageWidth'),
         extended_valid_elements: '',
     }|merge(editing ? {
         image_list: path('admin:api:gallery:image-list', {model: 'email', modelId: email.id, galleryName: 'email'}),

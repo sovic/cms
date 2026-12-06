@@ -135,6 +135,10 @@ readonly class EmailTheme implements EmailThemeInterface
         $linkStyle = $themeData['link_style'] ?? '';
         $html = preg_replace('/<a (?![^>]*style=)(.*?)>/s', '<a style="' . $linkStyle . '" $1>', $html);
 
+        // images shrink with a narrow screen (the width attribute is max. EmailHtmlSanitizer::MaxImageWidth),
+        // only without style attribute
+        $html = (string) (preg_replace('/<img\b(?![^>]*\sstyle=)/i', '<img style="max-width: 100%; height: auto;"', $html) ?? $html);
+
         // h1 -> h1.h2
         $html = preg_replace('/<h1>/', '<h1 class="h2">', $html);
 
