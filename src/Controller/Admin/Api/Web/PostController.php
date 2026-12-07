@@ -2,6 +2,7 @@
 
 namespace Sovic\Cms\Controller\Admin\Api\Web;
 
+use League\Flysystem\FilesystemOperator;
 use Sovic\Cms\Controller\Admin\Api\AbstractBaseApiController;
 use Sovic\Cms\Post\PostFactory;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -14,6 +15,31 @@ class PostController extends AbstractBaseApiController
         'is_private',
         'is_public',
     ];
+
+    #[Route(
+        '/admin/api/web/post/{id}/delete',
+        name: 'admin:api:web:post:delete',
+        requirements: ['id' => '\d+'],
+        methods: ['POST'],
+    )]
+    public function delete(
+        int                $id,
+        FilesystemOperator $galleryStorage,
+        PostFactory        $postFactory,
+    ): JsonResponse {
+        $this->denyAccessUnlessGranted('ROLE_ADMIN');
+
+        $post = $postFactory->loadById($id);
+        if ($post === null) {
+            return $this->sendFail(404);
+        }
+
+        // galleries are deleted with the post, including their files
+        $post->getGalleryManager()->setFilesystemOperator($galleryStorage);
+        $post->delete();
+
+        return $this->sendSuccess();
+    }
 
     #[Route(
         '/admin/api/web/post/{id}/toggle-state',
