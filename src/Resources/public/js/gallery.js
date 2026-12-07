@@ -115,21 +115,78 @@
         });
     }
 
-    function init() {
-        document.querySelectorAll('.gallery-grid').forEach(initGrid);
+    // drag & drop ordering, full grids only: compact / simple views have no ordering
+    function initSortable(grid) {
+        if (grid.dataset.layout) return;
+        const row = grid.querySelector('.gallery-grid-items');
+        if (!row) return;
 
-        // full grids only, compact / simple views have no ordering
-        const containers = document.querySelectorAll('.gallery-grid:not([data-layout]) .gallery-grid-items');
-        if (containers.length > 0) {
-            new Sortable.default(containers, {
-                draggable: '.gallery-item-col',
-                handle: '.gallery-item-col img',
-                mirror: {
-                    appendTo: 'body',
-                    constrainDimensions: true,
-                },
-            });
+        const base = `/admin/api/${grid.dataset.model}/${grid.dataset.modelId}/gallery/${grid.dataset.modelName}/item`;
+        const items = () => Array.from(row.querySelectorAll(':scope > .gallery-item-col'))
+            .filter(col => !col.classList.contains('draggable-mirror'));
+
+        // one instance per grid, items cannot be dragged to another gallery
+        const sortable = new Sortable.default(row, {
+            draggable: '.gallery-item-col',
+            handle: '.js-gallery-drag-handle',
+            mirror: {
+                appendTo: 'body',
+                constrainDimensions: true,
+            },
+        });
+
+        sortable.on('sortable:stop', function (event) {
+            const oldIndex = event.oldIndex;
+            const newIndex = event.newIndex;
+            if (oldIndex === newIndex) return;
+
+            // originalSource is the real element, source is a temporary clone removed after the drop
+            const col = event.dragEvent.originalSource;
+            const itemId = col.id.replace('gallery-item-', '');
+
+            axios.post(`${base}/${itemId}/move-to`, {position: newIndex})
+                .then(function (response) {
+                    if (response.data.status !== 'success') {
+                        revert(col, oldIndex);
+                        toastr.error(response.data.data?.message || 'Nepodařilo se přesunout obrázek.');
+                    }
+                })
+                .catch(function () {
+                    revert(col, oldIndex);
+                    toastr.error('Chyba při přesouvání obrázku.');
+                });
+        });
+
+        function revert(col, index) {
+            const others = items().filter(c => c !== col);
+            row.insertBefore(col, others[index] || null);
         }
+    }
+
+    // preview images start invisible and are revealed once loaded, a failed one keeps the placeholder;
+    // load does not bubble, the capturing listener also covers items added later by upload.js
+    function revealImage(img) {
+        img.classList.remove('invisible');
+    }
+
+    document.addEventListener('load', function (e) {
+        if (e.target instanceof HTMLImageElement && e.target.classList.contains('js-gallery-img')) {
+            revealImage(e.target);
+        }
+    }, true);
+
+    function init() {
+        // images loaded before this script ran
+        document.querySelectorAll('img.js-gallery-img').forEach(function (img) {
+            if (img.complete && img.naturalWidth > 0) {
+                revealImage(img);
+            }
+        });
+
+        document.querySelectorAll('.gallery-grid').forEach(function (grid) {
+            initGrid(grid);
+            initSortable(grid);
+        });
     }
 
     if (document.readyState === 'loading') {

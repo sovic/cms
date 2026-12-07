@@ -244,7 +244,7 @@ class GalleryController extends AdminBaseController
     )]
     public function moveGalleryItemLeft(string $model, int $modelId, int $itemId, TranslatorInterface $t): JsonResponse
     {
-        return $this->moveGalleryItem($model, $modelId, $itemId, -1, $t);
+        return $this->moveGalleryItem($model, $modelId, $itemId, $t, direction: -1);
     }
 
     #[Route(
@@ -255,11 +255,44 @@ class GalleryController extends AdminBaseController
     )]
     public function moveGalleryItemRight(string $model, int $modelId, int $itemId, TranslatorInterface $t): JsonResponse
     {
-        return $this->moveGalleryItem($model, $modelId, $itemId, +1, $t);
+        return $this->moveGalleryItem($model, $modelId, $itemId, $t, direction: 1);
     }
 
-    private function moveGalleryItem(string $model, int $modelId, int $itemId, int $direction, TranslatorInterface $t): JsonResponse
-    {
+    /**
+     * Moves the item to the given 0-based position (drag & drop), the other items shift.
+     */
+    #[Route(
+        '/admin/api/{model}/{modelId}/gallery/{galleryName}/item/{itemId}/move-to',
+        name: 'admin:api:gallery:item:move-to',
+        requirements: ['model' => '[a-z]+', 'modelId' => '\d+', 'itemId' => '\d+'],
+        methods: ['POST'],
+    )]
+    public function moveGalleryItemTo(
+        string              $model,
+        int                 $modelId,
+        int                 $itemId,
+        Request             $request,
+        TranslatorInterface $t,
+    ): JsonResponse {
+        $data = $this->getRequestData($request);
+        $position = $data['position'] ?? null;
+        if (!is_int($position) || $position < 0) {
+            $this->data['message'] = $t->trans('api.invalid_position', domain: 'gallery');
+
+            return $this->sendFail();
+        }
+
+        return $this->moveGalleryItem($model, $modelId, $itemId, $t, position: $position);
+    }
+
+    private function moveGalleryItem(
+        string              $model,
+        int                 $modelId,
+        int                 $itemId,
+        TranslatorInterface $t,
+        int                 $direction = 0,
+        ?int                $position = null,
+    ): JsonResponse {
         $this->denyAccessUnlessGranted('ROLE_ADMIN');
 
         /** @var GalleryItemRepository $repo */
@@ -281,11 +314,6 @@ class GalleryController extends AdminBaseController
 
         $orderedItems = $repo->findByGallery($galleryEntity);
 
-        // Normalize sequences to eliminate any duplicates before swapping
-        foreach ($orderedItems as $i => $orderedItem) {
-            $orderedItem->setSequence($i);
-        }
-
         $currentIndex = null;
         foreach ($orderedItems as $i => $orderedItem) {
             if ($orderedItem->getId() === $itemId) {
@@ -293,17 +321,29 @@ class GalleryController extends AdminBaseController
                 break;
             }
         }
+        if ($currentIndex === null) {
+            $this->data['message'] = $t->trans('api.item_not_found', domain: 'gallery');
 
-        $neighborIndex = $currentIndex + $direction;
-        if ($currentIndex === null || !isset($orderedItems[$neighborIndex])) {
+            return $this->sendFail(404);
+        }
+
+        $targetIndex = $position ?? $currentIndex + $direction;
+        if ($position !== null) {
+            // drag & drop: position past the end means the last one
+            $targetIndex = min($targetIndex, count($orderedItems) - 1);
+        } elseif (!isset($orderedItems[$targetIndex])) {
             $this->data['message'] = $t->trans('api.edge', domain: 'gallery');
 
             return $this->sendFail();
         }
 
-        $neighbor = $orderedItems[$neighborIndex];
-        $item->setSequence($neighborIndex);
-        $neighbor->setSequence($currentIndex);
+        array_splice($orderedItems, $currentIndex, 1);
+        array_splice($orderedItems, $targetIndex, 0, [$item]);
+
+        // renumber all items, also eliminates duplicate / empty sequences
+        foreach ($orderedItems as $i => $orderedItem) {
+            $orderedItem->setSequence($i);
+        }
 
         $this->entityManager->flush();
 
