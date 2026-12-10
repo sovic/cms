@@ -80,7 +80,8 @@
                            data-model="{{ action.model }}"
                            data-method="{{ action.method }}"
                            data-confirm="{{ action.confirm }}"
-                           data-parameters="{{ action.parameters|json_encode }}">
+                           data-parameters="{{ action.parameters|json_encode }}"
+                           {% if action.target is defined and action.target %}target="{{ action.target }}"{% if action.target == '_blank' %} rel="noopener"{% endif %}{% endif %}>
                             {{ action.title|raw }}
                         </a>
                     </div>
@@ -127,6 +128,7 @@
                data-method="{{ action.method }}"
                data-confirm="{{ action.confirm }}"
                data-parameters="{{ action.parameters|json_encode }}"
+               {% if action.target is defined and action.target %}target="{{ action.target }}"{% if action.target == '_blank' %} rel="noopener"{% endif %}{% endif %}
             >
                 <i class="{{ icon }} fs-3">
                     <span class="path1"></span>
