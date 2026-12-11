@@ -9,6 +9,8 @@
 
     function init() {
         document.addEventListener('shown.bs.tab', function (e) {
+            // pills inside a tab (e.g. help items) fire the same event, handle only the page tabs
+            if (e.target.dataset.bsToggle !== 'tab') return;
             const target = e.target.dataset.bsTarget;
             if (!target) return;
             const tabId = target.replace('#', '');

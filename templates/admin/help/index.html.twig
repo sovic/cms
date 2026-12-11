@@ -1,5 +1,10 @@
 {% extends '@CmsBundle/admin/layout/admin.html.twig' %}
 
+{#
+    Help page: one tab per section, inside a tab a list of item cards with the selected item's content next to it.
+    See docs/components/help-guide/README.md for the section / item keys.
+#}
+
 {% block title %}Nápověda{% endblock %}
 
 {% block content %}
@@ -8,7 +13,7 @@
             <h1 class="fw-bold mb-7">Nápověda</h1>
 
             {# Tab navigation #}
-            <ul class="nav nav-tabs nav-line-tabs nav-line-tabs-2x mb-5 fs-6" id="help-tabs">
+            <ul class="nav nav-tabs nav-line-tabs nav-line-tabs-2x mb-8 fs-6" id="help-tabs">
                 {% for section in sections %}
                     <li class="nav-item">
                         <a class="nav-link {% if loop.first %}active{% endif %}"
@@ -30,7 +35,7 @@
                         {% if section.template is defined and section.template is not empty %}
                             {% include section.template %}
                         {% else %}
-                            {{ block('faq') }}
+                            {{ block('items') }}
                         {% endif %}
                     </div>
                 {% endfor %}
@@ -39,48 +44,81 @@
     </div>
 {% endblock %}
 
-{% block faq %}
-    <div class="accordion" id="accordion-{{ section.value }}">
-        {% for item in section.items %}
-            {% set item_id = 'item-' ~ section.value ~ '-' ~ loop.index %}
-            <div class="accordion-item">
-                <h2 class="accordion-header" id="heading-{{ item_id }}">
-                    <button class="accordion-button {% if not loop.first %}collapsed{% endif %} fs-5 fw-bold text-dark"
-                            type="button"
-                            data-bs-toggle="collapse"
-                            data-bs-target="#{{ item_id }}"
-                            aria-expanded="{{ loop.first ? 'true' : 'false' }}"
-                            aria-controls="{{ item_id }}">
-                        <i class="ki-outline ki-question-2 fs-3 me-3 text-primary"></i>
-                        {{ item.question|raw }}
-                    </button>
-                </h2>
-                <div id="{{ item_id }}"
-                     class="accordion-collapse collapse {% if loop.first %}show{% endif %}"
-                     aria-labelledby="heading-{{ item_id }}"
-                     data-bs-parent="#accordion-{{ section.value }}">
-                    <div class="accordion-body text-gray-700 ps-14">
-                        {% if item.template is defined and item.template is not empty %}
-                            {# step-by-step guide, see docs/components/help-guide/README.md #}
-                            {% include item.template %}
-                        {% else %}
-                            {{ item.answer|raw }}
-                        {% endif %}
-                        {% if item.links is defined and item.links|length > 0 %}
-                            <div class="mt-3 d-flex flex-wrap gap-2">
-                                {% for link in item.links %}
-                                    <a href="{{ path(link.route, link.params) }}"
-                                       class="btn btn-sm btn-light-primary">
-                                        <i class="ki-outline ki-arrow-right fs-5"></i>
-                                        {{ link.label }}
-                                    </a>
-                                {% endfor %}
+{% block items %}
+    <div class="row g-8">
+        {# Item cards #}
+        <div class="col-12 col-lg-4 col-xxl-3">
+            <ul class="nav nav-pills flex-column gap-3" role="tablist">
+                {% for item in section.items %}
+                    {% set item_id = 'item-' ~ section.value ~ '-' ~ loop.index %}
+                    {% set is_guide = item.template is defined and item.template is not empty %}
+                    {% set icon = item.icon is defined and item.icon ? item.icon : (is_guide ? 'ki-outline ki-book-open' : 'ki-outline ki-question-2') %}
+                    <li class="nav-item w-100" role="presentation">
+                        <button type="button"
+                                class="nav-link btn btn-outline btn-outline-dashed btn-active-light-primary d-flex align-items-center text-start w-100 px-5 py-4 {% if loop.first %}active{% endif %}"
+                                data-bs-toggle="pill"
+                                data-bs-target="#{{ item_id }}"
+                                role="tab"
+                                aria-controls="{{ item_id }}"
+                                aria-selected="{{ loop.first ? 'true' : 'false' }}">
+                            <span class="symbol symbol-45px flex-shrink-0 me-4">
+                                <span class="symbol-label bg-light-primary">
+                                    <i class="{{ icon }} fs-2x text-primary"></i>
+                                </span>
+                            </span>
+                            <span class="d-flex flex-column min-w-0">
+                                <span class="fs-6 fw-bold text-gray-900">{{ item.question|raw }}</span>
+                                {% if item.description is defined and item.description %}
+                                    <span class="fs-7 fw-semibold text-muted mt-1">{{ item.description }}</span>
+                                {% endif %}
+                            </span>
+                        </button>
+                    </li>
+                {% endfor %}
+            </ul>
+        </div>
+
+        {# Selected item #}
+        <div class="col-12 col-lg-8 col-xxl-9">
+            <div class="tab-content">
+                {% for item in section.items %}
+                    {% set item_id = 'item-' ~ section.value ~ '-' ~ loop.index %}
+                    <div class="tab-pane fade {% if loop.first %}show active{% endif %}"
+                         id="{{ item_id }}"
+                         role="tabpanel">
+                        <div class="card card-flush">
+                            <div class="card-header pt-8">
+                                <div class="card-title flex-column align-items-start">
+                                    <h2 class="fs-2x fw-bold text-gray-900 mb-0">{{ item.question|raw }}</h2>
+                                    {% if item.description is defined and item.description %}
+                                        <span class="text-gray-500 mt-2 fw-semibold fs-5">{{ item.description }}</span>
+                                    {% endif %}
+                                </div>
                             </div>
-                        {% endif %}
+                            <div class="card-body text-gray-700 pt-5">
+                                {% if item.template is defined and item.template is not empty %}
+                                    {# step-by-step guide, see docs/components/help-guide/README.md #}
+                                    {% include item.template %}
+                                {% else %}
+                                    {{ item.answer|raw }}
+                                {% endif %}
+                            </div>
+                            {% if item.links is defined and item.links|length > 0 %}
+                                <div class="card-footer d-flex flex-wrap gap-2 pt-5 pb-10">
+                                    {% for link in item.links %}
+                                        <a href="{{ path(link.route, link.params) }}"
+                                           class="btn btn-sm btn-light-primary">
+                                            <i class="ki-outline ki-arrow-right fs-5"></i>
+                                            {{ link.label }}
+                                        </a>
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                        </div>
                     </div>
-                </div>
+                {% endfor %}
             </div>
-        {% endfor %}
+        </div>
     </div>
 {% endblock %}
 

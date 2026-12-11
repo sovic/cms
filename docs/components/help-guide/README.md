@@ -8,7 +8,7 @@ advanced, the texts are in Czech.
 |---------------------------------------------------|-------------------------------------------------------------|
 | `@CmsBundle/admin/macros/guide.html.twig`         | macros `summary`, `part_title`, `fields`, `notice`, `errors` |
 | `@CmsBundle/admin/help/guide-step.html.twig`      | one step (timeline item), used with `{% embed %}`           |
-| `@CmsBundle/admin/help/index.html.twig`           | help page: tabs per section, accordion of items             |
+| `@CmsBundle/admin/help/index.html.twig`           | help page: tabs per section, item cards + selected item     |
 
 No CSS or JS to include: timeline, notice and badge styles are part of the admin theme (`style.bundle.css`), Keenicons
 of `plugins.bundle.css`, both loaded by the admin layout.
@@ -16,14 +16,18 @@ of `plugins.bundle.css`, both loaded by the admin layout.
 ## Help page items
 
 The help page renders `sections`, each with `value`, `title` and `items` (typically a backed enum in the host
-application). An item is shown as an accordion panel:
+application). Inside a section tab the items are listed as cards on the left (icon, title, description); the selected
+item is shown in a card on the right (title, content, link buttons in the footer). Pass only sections that have items
+or a template, an empty section renders an empty tab.
 
 | Key        | Type   | Description                                                                         |
 |------------|--------|-------------------------------------------------------------------------------------|
-| `question` | string | Panel heading (HTML).                                                               |
+| `question` | string | Item title, in the card and the content heading (HTML).                             |
 | `answer`   | string | Short answer (HTML), for FAQ items.                                                 |
 | `template` | string | Guide template, rendered instead of `answer` (`help/admin/guides/<name>.html.twig`). |
-| `links`    | array  | Optional buttons below: `{route, params, label}`.                                   |
+| `links`    | array  | Optional buttons in the card footer: `{route, params, label}`.                      |
+| `icon`     | string | Optional icon class of the item card; default `ki-outline ki-book-open` for a `template`, `ki-outline ki-question-2` otherwise. |
+| `description` | string | Optional one-line description below the title (plain text).                     |
 
 ```php
 [

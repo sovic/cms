@@ -107,17 +107,17 @@
     <div class="table-responsive">
         <table class="table table-row-dashed table-row-gray-300 align-middle gs-0 gy-3 mb-0">
             <thead>
-            <tr class="fw-bold text-muted fs-7 text-uppercase">
-                <th class="min-w-200px">Hláška</th>
-                <th class="min-w-200px">Příčina</th>
+            <tr class="fw-bold text-muted fs-8 text-uppercase">
+                <th class="min-w-200px pe-6">Hláška</th>
+                <th class="min-w-200px pe-6">Příčina</th>
                 <th class="min-w-200px">Řešení</th>
             </tr>
             </thead>
-            <tbody class="fs-6">
+            <tbody class="fs-7">
             {% for row in rows %}
                 <tr>
-                    <td><span class="text-danger fw-semibold">{{ row.message }}</span></td>
-                    <td class="text-gray-700">{{ row.cause|raw }}</td>
+                    <td class="pe-6"><span class="text-danger fw-semibold">{{ row.message }}</span></td>
+                    <td class="text-gray-700 pe-6">{{ row.cause|raw }}</td>
                     <td class="text-gray-700">{{ row.fix|raw }}</td>
                 </tr>
             {% endfor %}
