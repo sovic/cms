@@ -6,7 +6,7 @@ advanced, the texts are in Czech.
 
 | Template                                          | Shows                                                       |
 |---------------------------------------------------|-------------------------------------------------------------|
-| `@CmsBundle/admin/macros/guide.html.twig`         | macros `summary`, `part_title`, `fields`, `notice`, `errors` |
+| `@CmsBundle/admin/macros/guide.html.twig`         | macros `summary`, `part_title`, `fields`, `notice`, `errors`, `flow_node`, `flow_arrow` |
 | `@CmsBundle/admin/help/guide-step.html.twig`      | one step (timeline item), used with `{% embed %}`           |
 | `@CmsBundle/admin/help/index.html.twig`           | help page: tabs per section, item cards + selected item     |
 
@@ -69,6 +69,31 @@ Heading of a group of steps (`Zájemce vyplní přihlášku`, `Co se stane po od
 ### `guide.errors(rows)`
 
 `rows`: `{message, cause, fix}` — the exact message the user sees, its cause and the fix (`cause`, `fix` are HTML).
+
+### `guide.flow_node(text, variant = 'neutral', icon = null)`
+
+Box of a flow diagram drawn in HTML (process, state, e-mail, decision). `text` is HTML. `variant`: `primary`, `success`,
+`warning`, `danger`, `info`, `neutral` (gray, default). Lay the boxes out with the Bootstrap grid: one column per
+branch.
+
+### `guide.flow_arrow(label = null, variant = null)`
+
+Down arrow between two boxes, with an optional label badge (a condition or a result: `ANO`, `Úspěch`, `Neúspěch`).
+`variant` is the badge color, neutral when empty.
+
+```twig
+{{ guide.flow_node('Pokus o platbu', 'neutral', 'ki-outline ki-credit-cart') }}
+<div class="row g-4">
+    <div class="col-6">
+        {{ guide.flow_arrow('Úspěch', 'success') }}
+        {{ guide.flow_node('Platba úspěšná', 'success') }}
+    </div>
+    <div class="col-6">
+        {{ guide.flow_arrow('Neúspěch', 'danger') }}
+        {{ guide.flow_node('Platba neúspěšná', 'danger') }}
+    </div>
+</div>
+```
 
 ### `guide-step.html.twig`
 

@@ -125,3 +125,35 @@
         </table>
     </div>
 {% endmacro %}
+
+{#
+    Box of a flow diagram (process, state, e-mail, decision).
+    @param text string (HTML)
+    @param variant string primary|success|warning|danger|info|neutral, default neutral
+    @param icon string|null icon class
+#}
+{% macro flow_node(text, variant = 'neutral', icon = null) %}
+    {% set variant = variant in ['primary', 'success', 'warning', 'danger', 'info'] ? variant : 'neutral' %}
+    {% set box_class = variant == 'neutral' ? 'border-gray-300 bg-gray-100' : 'border-' ~ variant ~ ' bg-light-' ~ variant %}
+    {% set icon_class = variant == 'neutral' ? 'text-gray-600' : 'text-' ~ variant %}
+    <div class="d-flex align-items-center justify-content-center border border-dashed {{ box_class }} rounded px-4 py-3 fs-7 fw-semibold text-gray-800 text-center">
+        {% if icon %}
+            <i class="{{ icon }} fs-3 {{ icon_class }} me-2 flex-shrink-0"></i>
+        {% endif %}
+        <span>{{ text|raw }}</span>
+    </div>
+{% endmacro %}
+
+{#
+    Arrow between two flow boxes, optionally with a label (condition / result).
+    @param label string|null (HTML)
+    @param variant string badge color of the label: primary|success|warning|danger|info, default neutral
+#}
+{% macro flow_arrow(label = null, variant = null) %}
+    <div class="d-flex flex-column align-items-center py-1">
+        {% if label %}
+            <span class="badge badge-light{{ variant in ['primary', 'success', 'warning', 'danger', 'info'] ? '-' ~ variant }} fs-8 mb-1">{{ label|raw }}</span>
+        {% endif %}
+        <i class="ki-outline ki-arrow-down fs-2 text-gray-500"></i>
+    </div>
+{% endmacro %}
