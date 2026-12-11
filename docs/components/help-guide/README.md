@@ -10,7 +10,7 @@ advanced, the texts are in Czech.
 | `@CmsBundle/admin/help/guide-step.html.twig`      | one step (timeline item), used with `{% embed %}`           |
 | `@CmsBundle/admin/help/index.html.twig`           | help page: tabs per section, item cards + selected item     |
 
-No CSS or JS to include: timeline, notice and badge styles are part of the admin theme (`style.bundle.css`), Keenicons
+No CSS or JS to include: timeline, notice and badge styles are part of the admin theme (`style.bundle.css`), Keen icons
 of `plugins.bundle.css`, both loaded by the admin layout.
 
 ## Help page items
