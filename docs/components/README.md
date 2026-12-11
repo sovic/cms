@@ -5,6 +5,7 @@ namespace.
 
 | Component                             | Templates                                 | Description                                    |
 |---------------------------------------|-------------------------------------------|------------------------------------------------|
+| [Dashboard cards](dashboard/README.md) | `templates/admin/macros/dashboard.html.twig` | Admin dashboard KPI tiles and section cards with links |
 | [Detail tabs](detail-tabs/README.md)  | `templates/admin/macros/detail.html.twig` | Admin detail page tabs, overflow in a dropdown |
 | [Geography maps](geography/README.md) | `templates/geography/`                    | Clickable SVG maps of CZ regions and districts |
 | [Help guide](help-guide/README.md)    | `templates/admin/macros/guide.html.twig`, `templates/admin/help/guide-step.html.twig` | Step-by-step user guides in the admin help |

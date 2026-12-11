@@ -1,3 +1,168 @@
+{#
+    Admin dashboard cards, see docs/components/dashboard/README.md.
+
+    {% import '@CmsBundle/admin/macros/dashboard.html.twig' as dashboard %}
+
+    Cards have `h-100`, put them in a row with gutters (`row g-5 g-xl-8`) so cards in one row have the same height.
+    Values documented as HTML are printed with |raw: pass only texts written by the developer, never user data.
+#}
+
+{#
+    KPI tile: big value, label, optional icon, badge, progress bar and link (Keen card widgets 5 / 20).
+    @param value string|int value, already formatted (number_format, units)
+    @param label string short description below the value
+    @param options {
+        icon: string|null icon class (e.g. 'ki-outline ki-folder'),
+        color: string theme color of the icon / badge / progress, default 'primary',
+        highlight: bool colors the value and the border with `color` (needs attention), default false,
+        badge: string|null small badge next to the value (e.g. '+12 za 24 hod'),
+        badge_color: string|null badge color, default `color`,
+        hint: string|null muted line at the bottom of the card,
+        progress: int|float|null 0-100, renders a progress bar,
+        progress_label: string|null text above the progress bar (left side),
+        url: string|null makes the whole card a link,
+        tooltip: string|null info icon with a tooltip next to the label,
+    }
+#}
+{% macro stat(value, label, options = {}) %}
+    {% set color = options.color ?? 'primary' %}
+    {% set highlight = options.highlight ?? false %}
+    {% set icon = options.icon ?? null %}
+    {% set badge = options.badge ?? null %}
+    {% set badge_color = options.badge_color ?? color %}
+    {% set hint = options.hint ?? null %}
+    {% set progress = options.progress ?? null %}
+    {% set progress_label = options.progress_label ?? null %}
+    {% set url = options.url ?? null %}
+    {% set tooltip = options.tooltip ?? null %}
+    {% set tag = url ? 'a' : 'div' %}
+
+    <{{ tag }}{% if url %} href="{{ url }}"{% endif %}
+        class="card card-flush h-100 shadow-sm{{ url ? ' hover-elevate-up' : '' }}{{ highlight ? ' border border-dashed border-' ~ color : '' }}">
+        <div class="card-header pt-5 flex-nowrap">
+            <div class="card-title d-flex flex-column">
+                <div class="d-flex align-items-center flex-wrap">
+                    <span class="fs-2hx fw-bold {{ highlight ? 'text-' ~ color : 'text-gray-900' }} me-2 lh-1 ls-n2">{{ value }}</span>
+                    {% if badge %}
+                        <span class="badge badge-light-{{ badge_color }} fs-7 my-1">{{ badge }}</span>
+                    {% endif %}
+                </div>
+                <span class="text-gray-500 pt-2 fw-semibold fs-6">
+                    {{ label }}
+                    {% if tooltip %}
+                        <i class="ki-outline ki-information-5 fs-6 text-gray-500 ms-1"
+                           data-bs-toggle="tooltip"
+                           title="{{ tooltip }}"></i>
+                    {% endif %}
+                </span>
+            </div>
+            {% if icon %}
+                <div class="card-toolbar align-self-start">
+                    <div class="symbol symbol-45px">
+                        <span class="symbol-label bg-light-{{ color }}">
+                            <i class="{{ icon }} fs-2x text-{{ color }}"></i>
+                        </span>
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+        <div class="card-body d-flex flex-column justify-content-end pt-2">
+            {% if progress is not null %}
+                {% set progress_width = max(0, min(100, progress)) %}
+                <div class="d-flex justify-content-between w-100 mb-2">
+                    <span class="fw-bold fs-7 text-gray-800">{{ progress_label }}</span>
+                    <span class="fw-bold fs-7 text-gray-500">{{ progress_width|round }} %</span>
+                </div>
+                <div class="h-8px w-100 bg-light-{{ color }} rounded">
+                    <div class="bg-{{ color }} rounded h-8px"
+                         role="progressbar"
+                         style="width: {{ progress_width }}%;"
+                         aria-valuenow="{{ progress_width }}"
+                         aria-valuemin="0"
+                         aria-valuemax="100"></div>
+                </div>
+            {% endif %}
+            {% if hint %}
+                <div class="text-gray-500 fs-7{{ progress is not null ? ' mt-3' : '' }}">{{ hint }}</div>
+            {% endif %}
+        </div>
+    </{{ tag }}>
+{% endmacro %}
+
+{#
+    Section card: icon, title, subtitle and a list of links to admin pages (Keen list widget).
+    @param title string
+    @param subtitle string|null
+    @param links list of {
+        label: string,
+        url: string,
+        icon: string|null icon class,
+        description: string|null muted text below the label,
+        count: string|int|null number shown as a badge (e.g. unresolved messages), hidden when empty or 0,
+        count_color: string|null badge color, default 'primary',
+    }
+    @param options {
+        icon: string|null icon class of the section,
+        color: string theme color of the section icon and hover, default 'primary',
+    }
+#}
+{% macro section(title, subtitle = null, links = [], options = {}) %}
+    {% set color = options.color ?? 'primary' %}
+    {% set icon = options.icon ?? null %}
+
+    <div class="card card-flush h-100 shadow-sm">
+        <div class="card-header pt-6 flex-nowrap">
+            <div class="d-flex align-items-center">
+                {% if icon %}
+                    <div class="symbol symbol-45px me-4">
+                        <span class="symbol-label bg-{{ color }}">
+                            <i class="{{ icon }} fs-2x text-white"></i>
+                        </span>
+                    </div>
+                {% endif %}
+                <h3 class="card-title align-items-start flex-column m-0">
+                    <span class="card-label fw-bold text-gray-900">{{ title }}</span>
+                    {% if subtitle %}
+                        <span class="text-gray-500 mt-1 fw-semibold fs-7">{{ subtitle }}</span>
+                    {% endif %}
+                </h3>
+            </div>
+        </div>
+        <div class="card-body pt-4">
+            {% for link in links %}
+                {% set count = link.count ?? null %}
+                <a href="{{ link.url }}"
+                   class="parent-hover d-flex flex-stack rounded px-3 py-3 bg-hover-light-{{ color }}{{ not loop.last ? ' mb-1' : '' }}">
+                    <div class="d-flex align-items-center me-3">
+                        {% if link.icon ?? null %}
+                            <i class="{{ link.icon }} fs-2 text-gray-500 parent-hover-{{ color }} me-3"></i>
+                        {% endif %}
+                        <div class="d-flex flex-column">
+                            <span class="fs-6 fw-semibold text-gray-800 parent-hover-{{ color }}">{{ link.label }}</span>
+                            {% if link.description ?? null %}
+                                <span class="fs-7 text-gray-500">{{ link.description }}</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="d-flex align-items-center">
+                        {% if count %}
+                            <span class="badge badge-light-{{ link.count_color ?? 'primary' }} fs-7 me-2">{{ count }}</span>
+                        {% endif %}
+                        <i class="ki-outline ki-arrow-right fs-3 text-gray-400 parent-hover-{{ color }}"></i>
+                    </div>
+                </a>
+            {% endfor %}
+        </div>
+    </div>
+{% endmacro %}
+
+{#
+    Legacy colored card with title, subtitle and `.btn-dashboard` buttons, kept for existing dashboards.
+    New dashboards use `section` above.
+    @param title string (HTML)
+    @param subtitle string|null (HTML)
+    @param buttons string (HTML)
+#}
 {% macro card(title, subtitle = null, buttons = '') %}
     {% import '@CmsBundle/admin/macros/theme.html.twig' as theme %}
     <div class="{{ theme.card_class() }} bg-primary">
