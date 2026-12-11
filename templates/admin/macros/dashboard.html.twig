@@ -8,7 +8,8 @@
 #}
 
 {#
-    KPI tile: big value, label, optional icon, badge, progress bar and link (Keen card widgets 5 / 20).
+    KPI tile: optional icon + badge row, big value, label, optional progress bar and link (Keen card widgets 5 / 20).
+    Needs ~250 px of width for values like "12 345,67 GB", e.g. `col-sm-6 col-xl-4`.
     @param value string|int value, already formatted (number_format, units)
     @param label string short description below the value
     @param options {
@@ -39,51 +40,51 @@
 
     <{{ tag }}{% if url %} href="{{ url }}"{% endif %}
         class="card card-flush h-100 shadow-sm{{ url ? ' hover-elevate-up' : '' }}{{ highlight ? ' border border-dashed border-' ~ color : '' }}">
-        <div class="card-header pt-5 flex-nowrap">
-            <div class="card-title d-flex flex-column">
-                <div class="d-flex align-items-center flex-wrap">
-                    <span class="fs-2hx fw-bold {{ highlight ? 'text-' ~ color : 'text-gray-900' }} me-2 lh-1 ls-n2">{{ value }}</span>
+        <div class="card-body d-flex flex-column p-6">
+            {% if icon or badge %}
+                <div class="d-flex flex-stack flex-wrap gap-2 mb-5">
+                    {% if icon %}
+                        <div class="symbol symbol-45px">
+                            <span class="symbol-label bg-light-{{ color }}">
+                                <i class="{{ icon }} fs-2x text-{{ color }}"></i>
+                            </span>
+                        </div>
+                    {% endif %}
                     {% if badge %}
-                        <span class="badge badge-light-{{ badge_color }} fs-7 my-1">{{ badge }}</span>
+                        <span class="badge badge-light-{{ badge_color }} fs-7">{{ badge }}</span>
                     {% endif %}
                 </div>
-                <span class="text-gray-500 pt-2 fw-semibold fs-6">
-                    {{ label }}
-                    {% if tooltip %}
-                        <i class="ki-outline ki-information-5 fs-6 text-gray-500 ms-1"
-                           data-bs-toggle="tooltip"
-                           title="{{ tooltip }}"></i>
-                    {% endif %}
-                </span>
+            {% endif %}
+            <div class="fs-2hx fw-bold {{ highlight ? 'text-' ~ color : 'text-gray-900' }} lh-1 ls-n2 text-break">{{ value }}</div>
+            <div class="text-gray-500 pt-2 fw-semibold fs-6">
+                {{ label }}
+                {% if tooltip %}
+                    <i class="ki-outline ki-information-5 fs-6 text-gray-500 ms-1"
+                       data-bs-toggle="tooltip"
+                       title="{{ tooltip }}"></i>
+                {% endif %}
             </div>
-            {% if icon %}
-                <div class="card-toolbar align-self-start">
-                    <div class="symbol symbol-45px">
-                        <span class="symbol-label bg-light-{{ color }}">
-                            <i class="{{ icon }} fs-2x text-{{ color }}"></i>
-                        </span>
-                    </div>
+            {% if progress is not null or hint %}
+                <div class="mt-auto pt-5">
+                    {% if progress is not null %}
+                        {% set progress_width = max(0, min(100, progress)) %}
+                        <div class="d-flex justify-content-between w-100 mb-2">
+                            <span class="fw-bold fs-7 text-gray-800">{{ progress_label }}</span>
+                            <span class="fw-bold fs-7 text-gray-500">{{ progress_width|round }} %</span>
+                        </div>
+                        <div class="h-8px w-100 bg-light-{{ color }} rounded">
+                            <div class="bg-{{ color }} rounded h-8px"
+                                 role="progressbar"
+                                 style="width: {{ progress_width }}%;"
+                                 aria-valuenow="{{ progress_width }}"
+                                 aria-valuemin="0"
+                                 aria-valuemax="100"></div>
+                        </div>
+                    {% endif %}
+                    {% if hint %}
+                        <div class="text-gray-500 fs-7{{ progress is not null ? ' mt-3' : '' }}">{{ hint }}</div>
+                    {% endif %}
                 </div>
-            {% endif %}
-        </div>
-        <div class="card-body d-flex flex-column justify-content-end pt-2">
-            {% if progress is not null %}
-                {% set progress_width = max(0, min(100, progress)) %}
-                <div class="d-flex justify-content-between w-100 mb-2">
-                    <span class="fw-bold fs-7 text-gray-800">{{ progress_label }}</span>
-                    <span class="fw-bold fs-7 text-gray-500">{{ progress_width|round }} %</span>
-                </div>
-                <div class="h-8px w-100 bg-light-{{ color }} rounded">
-                    <div class="bg-{{ color }} rounded h-8px"
-                         role="progressbar"
-                         style="width: {{ progress_width }}%;"
-                         aria-valuenow="{{ progress_width }}"
-                         aria-valuemin="0"
-                         aria-valuemax="100"></div>
-                </div>
-            {% endif %}
-            {% if hint %}
-                <div class="text-gray-500 fs-7{{ progress is not null ? ' mt-3' : '' }}">{{ hint }}</div>
             {% endif %}
         </div>
     </{{ tag }}>

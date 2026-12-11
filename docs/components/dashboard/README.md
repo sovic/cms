@@ -13,16 +13,19 @@ No CSS or JS to include: all classes are part of the admin theme (`style.bundle.
 Every card has `h-100`: put cards in a row with gutters, so cards in one row have the same height and no extra margin
 is needed.
 
+A `stat` tile needs about 250 px of width for longer values (`12 345,67 GB`): use `col-sm-6 col-xl-4` (three per
+row), not `col-xl-2`.
+
 ## `stat(value, label, options = {})`
 
 | Parameter                | Type                 | Default     | Description                                                     |
 |--------------------------|----------------------|-------------|-----------------------------------------------------------------|
 | `value`                  | string\|int          |             | Value, already formatted (`number_format`, units).              |
 | `label`                  | string               |             | Short description below the value.                              |
-| `options.icon`           | string\|null         | `null`      | Icon class, shown in a colored symbol top right.                |
+| `options.icon`           | string\|null         | `null`      | Icon class, shown in a colored symbol above the value.          |
 | `options.color`          | string               | `primary`   | Theme color of the icon, badge and progress bar.                |
 | `options.highlight`      | bool                 | `false`     | Value and dashed border in `color`, for a value needing attention. |
-| `options.badge`          | string\|null         | `null`      | Small badge next to the value (`+12 za 24 hod`).                |
+| `options.badge`          | string\|null         | `null`      | Small badge in the icon row, right (`+12 za 24 hod`).           |
 | `options.badge_color`    | string\|null         | `color`     | Badge color.                                                    |
 | `options.hint`           | string\|null         | `null`      | Muted line at the bottom.                                       |
 | `options.progress`       | int\|float\|null     | `null`      | 0–100, renders a progress bar (clamped).                        |
@@ -53,7 +56,7 @@ Big colored card with `.btn-dashboard` buttons. Kept for existing dashboards, us
 {% import '@CmsBundle/admin/macros/dashboard.html.twig' as dashboard %}
 
 <div class="row g-5 g-xl-8 mb-5 mb-xl-8">
-    <div class="col-6 col-md-4 col-xl-2">
+    <div class="col-12 col-sm-6 col-xl-4">
         {{ dashboard.stat(stats.total_users|number_format(0, ',', ' '), 'Uživatelů celkem', {
             icon: 'ki-outline ki-people',
             badge: '+' ~ stats.users_today ~ ' za 24 hod',
@@ -61,7 +64,7 @@ Big colored card with `.btn-dashboard` buttons. Kept for existing dashboards, us
             url: path('admin:user:list'),
         }) }}
     </div>
-    <div class="col-6 col-md-4 col-xl-2">
+    <div class="col-12 col-sm-6 col-xl-4">
         {{ dashboard.stat(stats.queue_count, 'Ve frontě převodu', {
             icon: 'ki-outline ki-time',
             color: stats.queue_count > 0 ? 'warning' : 'success',
