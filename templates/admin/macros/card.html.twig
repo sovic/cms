@@ -7,3 +7,25 @@
         </div>
     </div>
 {% endmacro %}
+
+{#
+    Danger zone card: irreversible actions (delete, ...) at the bottom of an edit / detail page.
+    title       – card title, e.g. 'Nebezpečná zóna'
+    buttons     – HTML of the action buttons / forms, pass a {% set buttons %}...{% endset %} block
+    description – optional warning text above the buttons (escaped)
+#}
+{% macro danger_zone(title, buttons, description = '') %}
+    {% import _self as card %}
+    {% import '@CmsBundle/admin/macros/theme.html.twig' as theme %}
+    <div class="{{ theme.card_class()|trim }} border-danger bg-light-danger">
+        {{ card.header(title, '', 'text-danger') }}
+        <div class="card-body pt-0 pb-8">
+            {% if description %}
+                <div class="mb-5 text-danger">{{ description }}</div>
+            {% endif %}
+            <div class="d-flex flex-wrap align-items-center gap-3">
+                {{ buttons|raw }}
+            </div>
+        </div>
+    </div>
+{% endmacro %}

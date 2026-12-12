@@ -4,6 +4,7 @@
 
 Reusable Twig components for host application templates, see [components/README.md](components/README.md).
 
+- [Danger zone](components/danger-zone/README.md) – red card with irreversible actions (delete) on admin pages
 - [Detail tabs](components/detail-tabs/README.md) – admin detail page navigation tabs, overflow in a dropdown
 - [Geography maps](components/geography/README.md) – CZ regions and districts SVG maps
 - [Help guide](components/help-guide/README.md) – step-by-step user guides (návody) in the admin help
