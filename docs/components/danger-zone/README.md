@@ -11,7 +11,7 @@ Red card with irreversible actions (delete, permanent delete, ...) at the bottom
 | Parameter     | Description                                                                  |
 |---------------|------------------------------------------------------------------------------|
 | `title`       | card title, e.g. `Nebezpečná zóna`                                           |
-| `buttons`     | HTML of the buttons / forms, rendered in a wrapping flex row (`gap-3`)       |
+| `buttons`     | HTML of the buttons / forms, rendered right-aligned in a wrapping flex row (`gap-3`) |
 | `description` | optional warning text above the buttons, escaped                             |
 
 ## Usage
@@ -33,4 +33,4 @@ Red card with irreversible actions (delete, permanent delete, ...) at the bottom
 ```
 
 - Buttons use the light danger variant (`btn-sm btn-light-danger`), a secondary action (e.g. temporary delete) may
-  use `btn-light-warning`; push the main destructive button to the right with `ms-auto` when there are more.
+  use `btn-light-warning`, put the main destructive button last.
