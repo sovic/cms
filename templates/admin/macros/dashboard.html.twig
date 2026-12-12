@@ -112,7 +112,7 @@
     {% set icon = options.icon ?? null %}
 
     <div class="card card-flush h-100 shadow-sm">
-        <div class="card-header pt-6 flex-nowrap">
+        <div class="card-header pt-6 px-6 flex-nowrap">
             <div class="d-flex align-items-center">
                 {% if icon %}
                     <div class="symbol symbol-45px me-4">
@@ -129,7 +129,7 @@
                 </h3>
             </div>
         </div>
-        <div class="card-body pt-4">
+        <div class="card-body pt-4 px-3 pb-6">
             {% for link in links %}
                 {% set count = link.count ?? null %}
                 <a href="{{ link.url }}"
