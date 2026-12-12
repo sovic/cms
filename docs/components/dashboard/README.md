@@ -44,7 +44,8 @@ row), not `col-xl-2`.
 | `options.color`       | string        | `primary` | Color of the section icon and of row hover.   |
 
 Link row keys: `label` (string), `url` (string), `icon` (optional icon class), `description` (optional muted text),
-`count` (optional number badge, hidden when empty or `0`), `count_color` (badge color, default `primary`).
+`count` (optional number badge, hidden when empty or `0`), `count_color` (badge color, default `primary`), `target`
+(optional link target, e.g. `_blank` for external links, which also adds `rel="noopener noreferrer"`).
 
 ## `card(title, subtitle = null, buttons = '')` — legacy
 

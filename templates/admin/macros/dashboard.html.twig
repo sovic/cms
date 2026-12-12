@@ -101,6 +101,7 @@
         description: string|null muted text below the label,
         count: string|int|null number shown as a badge (e.g. unresolved messages), hidden when empty or 0,
         count_color: string|null badge color, default 'primary',
+        target: string|null link target (e.g. '_blank' for external links), default none,
     }
     @param options {
         icon: string|null icon class of the section,
@@ -132,7 +133,8 @@
         <div class="card-body pt-4 px-6 pb-6">
             {% for link in links %}
                 {% set count = link.count ?? null %}
-                <a href="{{ link.url }}"
+                {% set target = link.target ?? null %}
+                <a href="{{ link.url }}"{% if target %} target="{{ target }}"{% if target == '_blank' %} rel="noopener noreferrer"{% endif %}{% endif %}
                    class="parent-hover d-flex flex-stack rounded px-3 py-3 bg-hover-light-{{ color }}{{ not loop.last ? ' mb-1' : '' }}">
                     <div class="d-flex align-items-center me-3">
                         {% if link.icon ?? null %}
