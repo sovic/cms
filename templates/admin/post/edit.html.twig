@@ -78,7 +78,7 @@
                             <i class="bi bi-globe me-1"></i>
                             Příspěvek na webu
                         </a>
-                        {{ clipboard_macro.copy_button(post_public_url, 'Kopírovat odkaz na příspěvek') }}
+                        {{ clipboard_macro.copy_button(absolute_url(post_public_url), 'Kopírovat odkaz na příspěvek') }}
                     {% endif %}
                     {% if not ai_enabled|default(false) %}
                         {# not available (missing API key or disabled), link to settings in new tab to keep unsaved edits #}

@@ -25,7 +25,7 @@ mark and the tooltip says "Zkopírováno" for 2 seconds.
         <i class="bi bi-globe me-1"></i>
         Příspěvek na webu
     </a>
-    {{ clipboard_macro.copy_button(post_public_url, 'Kopírovat odkaz na příspěvek') }}
+    {{ clipboard_macro.copy_button(absolute_url(post_public_url), 'Kopírovat odkaz na příspěvek') }}
 </div>
 ```
 
