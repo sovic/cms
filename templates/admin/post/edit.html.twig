@@ -1,5 +1,6 @@
 {% extends '@CmsBundle/admin/layout/admin.html.twig' %}
 {% form_theme form '@CmsBundle/admin/forms/form-narrow.html.twig' %}
+{% import '@CmsBundle/admin/macros/clipboard.html.twig' as clipboard_macro %}
 {% import '@CmsBundle/admin/macros/content-editor.html.twig' as content_editor %}
 {% import '@CmsBundle/admin/macros/form.html.twig' as form_macro %}
 {% import '@CmsBundle/admin/macros/gallery.html.twig' as gallery_macro %}
@@ -77,6 +78,7 @@
                             <i class="bi bi-globe me-1"></i>
                             Příspěvek na webu
                         </a>
+                        {{ clipboard_macro.copy_button(post_public_url, 'Kopírovat odkaz na příspěvek') }}
                     {% endif %}
                     {% if not ai_enabled|default(false) %}
                         {# not available (missing API key or disabled), link to settings in new tab to keep unsaved edits #}

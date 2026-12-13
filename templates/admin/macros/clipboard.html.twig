@@ -1,0 +1,18 @@
+{#
+    Icon button that copies a text (URL) to the clipboard, handled by admin.js (.copy-to-clipboard-source).
+
+    text  string  text to copy
+    title string  tooltip and aria-label, default 'Kopírovat do schránky'
+    class string  extra CSS classes of the button
+#}
+{% macro copy_button(text, title = 'Kopírovat do schránky', class = '') %}
+    <button type="button"
+            class="btn btn-sm btn-icon btn-light flex-shrink-0 copy-to-clipboard-source {{ class }}"
+            data-clipboard-text="{{ text }}"
+            aria-label="{{ title }}"
+            data-bs-toggle="tooltip"
+            data-bs-placement="top"
+            title="{{ title }}">
+        <i class="bi bi-clipboard fs-5"></i>
+    </button>
+{% endmacro %}

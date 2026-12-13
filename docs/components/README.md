@@ -5,6 +5,7 @@ namespace.
 
 | Component                             | Templates                                 | Description                                    |
 |---------------------------------------|-------------------------------------------|------------------------------------------------|
+| [Copy button](copy-button/README.md)  | `templates/admin/macros/clipboard.html.twig` | Icon button copying a text (URL) to the clipboard |
 | [Dashboard cards](dashboard/README.md) | `templates/admin/macros/dashboard.html.twig` | Admin dashboard KPI tiles and section cards with links |
 | [Danger zone](danger-zone/README.md)  | `templates/admin/macros/card.html.twig`   | Red card with irreversible actions (delete)    |
 | [Detail tabs](detail-tabs/README.md)  | `templates/admin/macros/detail.html.twig` | Admin detail page tabs, overflow in a dropdown |
