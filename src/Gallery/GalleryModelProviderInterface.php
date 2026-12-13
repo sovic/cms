@@ -16,6 +16,7 @@ interface GalleryModelProviderInterface
 
     /**
      * Gallery model name this provider loads, same as GalleryModelInterface::getGalleryModelName().
+     * Lowercase letters and dashes only (e.g. photo-shoot), it is part of the admin gallery API routes.
      */
     public function getGalleryModelName(): string;
 

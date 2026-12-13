@@ -44,7 +44,7 @@ class GalleryController extends AdminBaseController
     #[Route(
         '/admin/api/{model}/{modelId}/gallery/{galleryName}/toggle-state',
         name: 'admin:api:gallery:toggle-state',
-        requirements: ['model' => '[a-z]+', 'modelId' => '\d+', 'galleryName' => '[a-z]+'],
+        requirements: ['model' => '[a-z-]+', 'modelId' => '\d+', 'galleryName' => '[a-z-]+'],
         methods: ['POST'],
     )]
     public function toggleState(
@@ -104,7 +104,7 @@ class GalleryController extends AdminBaseController
     #[Route(
         '/admin/api/{model}/{modelId}/gallery/{galleryName}/image-list',
         name: 'admin:api:gallery:image-list',
-        requirements: ['model' => '[a-z]+', 'modelId' => '\d+', 'galleryName' => '[a-z]+'],
+        requirements: ['model' => '[a-z-]+', 'modelId' => '\d+', 'galleryName' => '[a-z-]+'],
         methods: ['GET'],
     )]
     public function imageList(
@@ -167,7 +167,7 @@ class GalleryController extends AdminBaseController
     #[Route(
         '/admin/api/{model}/{modelId}/gallery/{galleryName}/item/{itemId}/delete',
         name: 'admin:api:gallery:item:delete',
-        requirements: ['model' => '[a-z]+', 'modelId' => '\d+', 'itemId' => '\d+'],
+        requirements: ['model' => '[a-z-]+', 'modelId' => '\d+', 'itemId' => '\d+'],
         methods: ['POST'],
     )]
     public function deleteGalleryItem(
@@ -203,7 +203,7 @@ class GalleryController extends AdminBaseController
     #[Route(
         '/admin/api/{model}/{modelId}/gallery/{galleryName}/item/{itemId}/set-cover',
         name: 'admin:api:gallery:item:set-cover',
-        requirements: ['model' => '[a-z]+', 'modelId' => '\d+', 'itemId' => '\d+'],
+        requirements: ['model' => '[a-z-]+', 'modelId' => '\d+', 'itemId' => '\d+'],
         methods: ['POST'],
     )]
     public function setGalleryItemCover(string $model, int $modelId, int $itemId): JsonResponse
@@ -239,7 +239,7 @@ class GalleryController extends AdminBaseController
     #[Route(
         '/admin/api/{model}/{modelId}/gallery/{galleryName}/item/{itemId}/move-left',
         name: 'admin:api:gallery:item:move-left',
-        requirements: ['model' => '[a-z]+', 'modelId' => '\d+', 'itemId' => '\d+'],
+        requirements: ['model' => '[a-z-]+', 'modelId' => '\d+', 'itemId' => '\d+'],
         methods: ['POST'],
     )]
     public function moveGalleryItemLeft(string $model, int $modelId, int $itemId, TranslatorInterface $t): JsonResponse
@@ -250,7 +250,7 @@ class GalleryController extends AdminBaseController
     #[Route(
         '/admin/api/{model}/{modelId}/gallery/{galleryName}/item/{itemId}/move-right',
         name: 'admin:api:gallery:item:move-right',
-        requirements: ['model' => '[a-z]+', 'modelId' => '\d+', 'itemId' => '\d+'],
+        requirements: ['model' => '[a-z-]+', 'modelId' => '\d+', 'itemId' => '\d+'],
         methods: ['POST'],
     )]
     public function moveGalleryItemRight(string $model, int $modelId, int $itemId, TranslatorInterface $t): JsonResponse
@@ -264,7 +264,7 @@ class GalleryController extends AdminBaseController
     #[Route(
         '/admin/api/{model}/{modelId}/gallery/{galleryName}/item/{itemId}/move-to',
         name: 'admin:api:gallery:item:move-to',
-        requirements: ['model' => '[a-z]+', 'modelId' => '\d+', 'itemId' => '\d+'],
+        requirements: ['model' => '[a-z-]+', 'modelId' => '\d+', 'itemId' => '\d+'],
         methods: ['POST'],
     )]
     public function moveGalleryItemTo(
