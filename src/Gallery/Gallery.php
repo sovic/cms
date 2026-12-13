@@ -311,13 +311,15 @@ class Gallery extends AbstractEntityModel
         $storagePath = $this->getGalleryStoragePath();
         $fileSystemPath = $storagePath . DIRECTORY_SEPARATOR . $fileSystemFilename;
 
+        // writeStream() creates missing parent directories with the given visibility. Do not call
+        // createDirectory() first: on an existing directory it calls chmod(), which fails when the
+        // directory is owned by another user (e.g. created over SFTP vs. by the web server).
         $filesystem = $this->filesystemOperator;
-        $filesystem->createDirectory($storagePath, [
-            Config::OPTION_DIRECTORY_VISIBILITY => Visibility::PUBLIC,
-        ]);
         $source = fopen($path, 'rb');
         try {
-            $filesystem->writeStream($fileSystemPath, $source);
+            $filesystem->writeStream($fileSystemPath, $source, [
+                Config::OPTION_DIRECTORY_VISIBILITY => Visibility::PUBLIC,
+            ]);
         } finally {
             if (is_resource($source)) {
                 fclose($source);
