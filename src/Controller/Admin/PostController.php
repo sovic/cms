@@ -143,8 +143,9 @@ class PostController extends AdminBaseController
 
         if ($form->isSubmitted()) {
             if ($form->isValid()) {
+                // heading is not in the form, keep it in sync with the name
+                $entity->setHeading($entity->getName());
                 if (!$em->contains($entity)) {
-                    $entity->setHeading($entity->getName());
                     $entity->setProject($project->getEntity());
                 }
 
