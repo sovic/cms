@@ -409,6 +409,49 @@
     </a>
 {% endmacro %}
 
+{#
+    Button of a group action, posts the checked rows to `{api_base_url}/api/web/{method}`
+    as `{ids: [...], parameters: {...}}` (data-list JS), docs/components/group-actions/README.md
+    label is HTML (icon + text), title adds a tooltip, confirm asks before posting
+#}
+{% macro group_action(method, parameters = {}, label = '', btn_class = 'btn-light-primary', title = null, confirm = null) %}
+    <a href="#"
+       class="btn btn-sm {{ btn_class }} py-1 d-inline-flex align-items-center justify-content-center gap-2 group-action"
+       data-method="{{ method }}"
+       data-parameters="{{ parameters|json_encode }}"
+       {% if title %}title="{{ title }}" data-bs-toggle="tooltip"{% endif %}
+       {% if confirm %}data-confirm="{{ confirm }}"{% endif %}>
+        {{- label|raw -}}
+    </a>
+{% endmacro %}
+
+{#
+    Pill with a label and two group actions, tick (`state: true`) and cross (`state: false`),
+    posted to the same method with parameters merged with the state
+#}
+{% macro group_toggle(method, label, icon_class = null, parameters = {}, on_title = null, off_title = null) %}
+    <div class="d-inline-flex align-items-center gap-1 rounded border border-gray-300 bg-body ps-3 pe-1 py-1">
+        {% if icon_class %}
+            <i class="{{ icon_class }} fs-6 text-gray-600 me-1"></i>
+        {% endif %}
+        <span class="fs-7 fw-semibold text-gray-800 text-nowrap me-2">{{ label }}</span>
+        {{ _self.group_action(
+            method,
+            parameters|merge({'state': true}),
+            '<i class="ki-outline ki-check fs-3"></i>',
+            'btn-icon btn-light-success w-25px h-25px',
+            on_title ?? (label ~ ': zapnout'),
+        ) }}
+        {{ _self.group_action(
+            method,
+            parameters|merge({'state': false}),
+            '<i class="ki-outline ki-cross fs-3"></i>',
+            'btn-icon btn-light-danger w-25px h-25px',
+            off_title ?? (label ~ ': vypnout'),
+        ) }}
+    </div>
+{% endmacro %}
+
 {% macro list_footer(pagination, query) %}
     <div class="row">
         <div class="col-5 d-flex align-items-start justify-content-start dt-toolbar">
