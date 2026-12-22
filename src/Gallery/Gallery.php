@@ -404,7 +404,13 @@ class Gallery extends AbstractEntityModel
      */
     public function createZipArchive(?string $zipPath = null): string
     {
-        $zipPath = $zipPath ?: tempnam(sys_get_temp_dir(), 'gallery');
+        if (!$zipPath) {
+            $tempPath = tempnam(sys_get_temp_dir(), 'gallery');
+            if (false === $tempPath) {
+                throw new RuntimeException('Unable to create a temporary file for the ZIP archive.');
+            }
+            $zipPath = $tempPath;
+        }
         $handle = fopen($zipPath, 'wb');
         if (false === $handle) {
             throw new RuntimeException('Unable to open ZIP archive for writing: ' . $zipPath);
