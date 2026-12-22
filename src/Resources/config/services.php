@@ -46,6 +46,10 @@ return static function (ContainerConfigurator $container): void {
     // gallery
     $services->set(\Sovic\Cms\Gallery\GalleryFactory::class);
 
+    // image optimizer, options from sovic_cms.gallery.optimizer (#[Autowire] parameter gallery_optimizer)
+    $services->set(\Sovic\Cms\Gallery\Optimizer\ImageOptimizer::class);
+    $services->set(\Sovic\Cms\Gallery\Optimizer\GalleryOptimizer::class);
+
     // loads gallery models by name and id for the admin gallery / upload API, collects all tagged providers
     $services->set(\Sovic\Cms\Gallery\GalleryModelResolver::class);
 };

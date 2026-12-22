@@ -65,7 +65,7 @@
                 </button>
             </div>
             <div class="fs-8 text-gray-600 mb-2 text-truncate" title="${item.name}">${item.name}${item.extension ? '.' + item.extension : ''}</div>
-            ${item.width && item.height ? `<div class="fs-8 text-gray-500 mb-3">${item.width} × ${item.height} px</div>` : ''}
+            ${item.width && item.height ? `<div class="fs-8 text-gray-500 mb-3" id="gallery-item-dims-${item.id}">${item.width} × ${item.height} px</div>` : ''}
             <div class="mt-auto d-flex gap-1">
                 ${item.is_image ? `<button type="button" class="btn btn-icon btn-sm btn-light-primary js-gallery-set-cover ${isCover ? 'active' : ''}" data-item-id="${item.id}" title="Nastavit jako titulní obrázek">
                     <i class="bi bi-star${isCover ? '-fill' : ''}" id="cover-icon-${item.id}"></i>

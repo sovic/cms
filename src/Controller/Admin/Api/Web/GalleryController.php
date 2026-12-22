@@ -10,9 +10,12 @@ use Sovic\Common\Controller\Trait\JsonRequestTrait;
 use Sovic\Common\Controller\Trait\JsonResponseTrait;
 use Sovic\Cms\Entity\Gallery as GalleryEntity;
 use Sovic\Cms\Entity\GalleryItem;
+use Sovic\Cms\Gallery\Gallery;
 use Sovic\Cms\Gallery\GalleryFactory;
 use Sovic\Cms\Gallery\GalleryManager;
 use Sovic\Cms\Gallery\GalleryModelResolver;
+use Sovic\Cms\Gallery\Optimizer\GalleryOptimizer;
+use Sovic\Cms\Gallery\Optimizer\GalleryOptimizerLockedException;
 use Sovic\Cms\Repository\GalleryItemRepository;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -159,6 +162,125 @@ class GalleryController extends AdminBaseController
         }
 
         return new JsonResponse($images);
+    }
+
+    /**
+     * Images waiting for optimization and the installed tools, shown in the confirmation before the run.
+     */
+    #[Route(
+        '/admin/api/{model}/{modelId}/gallery/{galleryName}/optimize/status',
+        name: 'admin:api:gallery:optimize-status',
+        requirements: ['model' => '[a-z-]+', 'modelId' => '\d+', 'galleryName' => '[a-z-]+'],
+        methods: ['GET'],
+    )]
+    public function optimizeStatus(
+        string               $model,
+        int                  $modelId,
+        string               $galleryName,
+        GalleryModelResolver $galleryModelResolver,
+        GalleryOptimizer     $galleryOptimizer,
+        TranslatorInterface  $t,
+    ): JsonResponse {
+        $this->denyAccessUnlessGranted('ROLE_ADMIN');
+
+        $gallery = $this->findGallery($model, $modelId, $galleryName, $galleryModelResolver, $t);
+        if ($gallery instanceof JsonResponse) {
+            return $gallery;
+        }
+
+        $config = $galleryOptimizer->getConfig();
+        $this->data['pending'] = $gallery !== null ? $galleryOptimizer->countPending($gallery->getEntity()) : 0;
+        $this->data['tools'] = $galleryOptimizer->getAvailableTools();
+        $this->data['keep_exif'] = $config->keepExif;
+        $this->data['max_width'] = $config->maxWidth;
+        $this->data['max_height'] = $config->maxHeight;
+
+        return $this->sendSuccess();
+    }
+
+    /**
+     * Optimizes one batch of images (overwrites the originals), the client repeats it with after_id = last_id
+     * until pending is 0.
+     */
+    #[Route(
+        '/admin/api/{model}/{modelId}/gallery/{galleryName}/optimize',
+        name: 'admin:api:gallery:optimize',
+        requirements: ['model' => '[a-z-]+', 'modelId' => '\d+', 'galleryName' => '[a-z-]+'],
+        methods: ['POST'],
+    )]
+    public function optimize(
+        string               $model,
+        int                  $modelId,
+        string               $galleryName,
+        Request              $request,
+        GalleryModelResolver $galleryModelResolver,
+        GalleryOptimizer     $galleryOptimizer,
+        TranslatorInterface  $t,
+    ): JsonResponse {
+        $this->denyAccessUnlessGranted('ROLE_ADMIN');
+
+        $data = $this->getRequestData($request);
+        $afterId = $data['after_id'] ?? null;
+        if ($afterId !== null && (!is_int($afterId) || $afterId < 0)) {
+            $this->data['message'] = $t->trans('api.invalid_after_id', domain: 'gallery');
+
+            return $this->sendFail();
+        }
+
+        $gallery = $this->findGallery($model, $modelId, $galleryName, $galleryModelResolver, $t);
+        if ($gallery instanceof JsonResponse) {
+            return $gallery;
+        }
+        if ($gallery === null) {
+            $this->data['message'] = $t->trans('api.not_found', domain: 'gallery');
+
+            return $this->sendFail(404);
+        }
+
+        // a batch downloads, processes and uploads several large images
+        set_time_limit(300);
+
+        try {
+            $result = $galleryOptimizer->optimizeBatch($gallery->getEntity(), $afterId);
+        } catch (GalleryOptimizerLockedException) {
+            $this->data['message'] = $t->trans('api.optimize_running', domain: 'gallery');
+
+            return $this->sendFail(409);
+        }
+
+        foreach ($result->toArray() as $key => $value) {
+            $this->data[$key] = $value;
+        }
+
+        return $this->sendSuccess();
+    }
+
+    /**
+     * Existing gallery (null when not created yet), or an error response.
+     */
+    private function findGallery(
+        string               $model,
+        int                  $modelId,
+        string               $galleryName,
+        GalleryModelResolver $galleryModelResolver,
+        TranslatorInterface  $t,
+    ): Gallery|JsonResponse|null {
+        $galleryModel = $galleryModelResolver->resolve($model, $modelId);
+        if ($galleryModel === null) {
+            $this->data['message'] = $t->trans('api.not_found', domain: 'gallery');
+
+            return $this->sendFail(404);
+        }
+
+        $manager = new GalleryManager($galleryModel);
+        $manager->setEntityManager($this->entityManager);
+        try {
+            return $manager->getGallery($galleryName);
+        } catch (InvalidArgumentException $e) {
+            $this->data['message'] = $e->getMessage();
+
+            return $this->sendFail();
+        }
     }
 
     /**

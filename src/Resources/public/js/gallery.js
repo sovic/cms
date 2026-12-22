@@ -163,6 +163,120 @@
         }
     }
 
+    // "Optimalizovat obrázky": asks for confirmation (originals are overwritten), then posts batches until none is left
+    function initOptimizer(grid) {
+        const btn = grid.querySelector('.js-gallery-optimize');
+        if (!btn) return;
+        const label = btn.querySelector('.js-gallery-optimize-label');
+        const defaultLabel = label.textContent;
+        let running = false;
+
+        function plural(n, one, few, many) {
+            if (n === 1) return one;
+            return n >= 2 && n <= 4 ? few : many;
+        }
+
+        function formatBytes(bytes) {
+            if (bytes >= 1024 * 1024) return (bytes / 1024 / 1024).toFixed(1).replace('.', ',') + ' MB';
+            if (bytes >= 1024) return Math.round(bytes / 1024) + ' kB';
+            return bytes + ' B';
+        }
+
+        function onBeforeUnload(e) {
+            e.preventDefault();
+            e.returnValue = '';
+        }
+
+        // new dimensions, preview reloaded (same URL, the browser would keep the cached original)
+        function updateItem(item) {
+            const dims = document.getElementById('gallery-item-dims-' + item.id);
+            if (dims && item.width && item.height) {
+                dims.textContent = `${item.width} × ${item.height} px`;
+            }
+            const img = grid.querySelector(`#gallery-item-${item.id} img.js-gallery-img`);
+            if (img) {
+                const src = img.getAttribute('src').replace(/([?&])v=\d+&?/, '$1').replace(/[?&]$/, '');
+                img.setAttribute('src', src + (src.includes('?') ? '&' : '?') + 'v=' + Date.now());
+            }
+        }
+
+        function errorMessage(error, fallback) {
+            return error?.response?.data?.data?.message || fallback;
+        }
+
+        btn.addEventListener('click', async function () {
+            if (running) return;
+
+            let status;
+            try {
+                const response = await axios.get(btn.dataset.statusUrl);
+                status = response.data.data;
+            } catch (error) {
+                toastr.error(errorMessage(error, 'Nepodařilo se načíst stav optimalizace.'));
+                return;
+            }
+
+            if (!status.pending) {
+                toastr.info('Všechny obrázky jsou již optimalizované.');
+                return;
+            }
+
+            const missingTools = Object.keys(status.tools).filter(tool => !status.tools[tool]);
+            let question = `Optimalizovat ${status.pending} ${plural(status.pending, 'obrázek', 'obrázky', 'obrázků')}?\n\n`
+                + `Obrázky větší než ${status.max_width} × ${status.max_height} px se zmenší a všechny se znovu zkomprimují. `
+                + 'Původní soubory budou přepsány, změnu nelze vrátit.\n\n'
+                + `EXIF (autor, copyright, fotoaparát): ${status.keep_exif ? 'zachovat' : 'odstranit'}.`;
+            if (missingTools.length) {
+                question += `\n\nNenainstalované nástroje (${missingTools.join(', ')}), komprese bude slabší.`;
+            }
+            if (!confirm(question)) return;
+
+            running = true;
+            btn.disabled = true;
+            window.addEventListener('beforeunload', onBeforeUnload);
+
+            const total = status.pending;
+            let done = 0;
+            let optimized = 0;
+            let failed = 0;
+            let saved = 0;
+            let afterId = null;
+            try {
+                while (true) {
+                    label.textContent = `Optimalizuji… ${done} / ${Math.max(done, total)}`;
+                    const response = await axios.post(btn.dataset.url, {after_id: afterId});
+                    if (response.data.status !== 'success') {
+                        toastr.error(response.data.data?.message || 'Optimalizace se nezdařila.');
+                        break;
+                    }
+
+                    const data = response.data.data;
+                    data.items.filter(item => item.status === 'optimized').forEach(updateItem);
+                    done += data.items.length;
+                    optimized += data.optimized;
+                    failed += data.failed;
+                    saved += data.saved_bytes;
+                    afterId = data.last_id;
+
+                    if (data.items.length === 0 || data.pending === 0) {
+                        toastr.success(`Optimalizováno ${optimized} z ${done} ${plural(done, 'obrázku', 'obrázků', 'obrázků')}, ušetřeno ${formatBytes(saved)}.`);
+                        break;
+                    }
+                }
+            } catch (error) {
+                toastr.error(errorMessage(error, 'Chyba při optimalizaci obrázků.'));
+            } finally {
+                if (failed > 0) {
+                    toastr.warning(`${failed} ${plural(failed, 'obrázek', 'obrázky', 'obrázků')} se nepodařilo optimalizovat, podrobnosti jsou v logu.`);
+                }
+                running = false;
+                btn.disabled = false;
+                label.textContent = defaultLabel;
+                window.removeEventListener('beforeunload', onBeforeUnload);
+            }
+        });
+    }
+
     // preview images start invisible and are revealed once loaded, a failed one keeps the placeholder;
     // load does not bubble, the capturing listener also covers items added later by upload.js
     function revealImage(img) {
@@ -186,6 +300,7 @@
         document.querySelectorAll('.gallery-grid').forEach(function (grid) {
             initGrid(grid);
             initSortable(grid);
+            initOptimizer(grid);
         });
     }
 

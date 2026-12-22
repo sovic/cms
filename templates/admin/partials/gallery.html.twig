@@ -12,6 +12,7 @@ Variables:
 Full view: items are ordered with the arrows or by dragging the grip handle (gallery.js).
 Card markup is duplicated in upload.js (buildGalleryItemHtml), keep in sync.
 Scripts: include '@CmsBundle/admin/partials/gallery-scripts.html.twig' on the page (also reveals the loaded images).
+Full view has the "Optimalizovat obrázky" button (GalleryOptimizer, asks for confirmation, overwrites the originals).
 #}
 {% set model_name = model_name ?? model %}
 {% set simple = simple|default(false) %}
@@ -21,6 +22,19 @@ Scripts: include '@CmsBundle/admin/partials/gallery-scripts.html.twig' on the pa
      data-model="{{ model }}" data-model-id="{{ model_id }}"
      data-model-name="{{ model_name }}"
      {% if simple %}data-layout="simple"{% endif %}>
+    {# full view only: downscales and recompresses the images in place (gallery.js, GalleryOptimizer) #}
+    {% if not simple %}
+        <div class="d-flex justify-content-end mb-3">
+            <button type="button"
+                    class="btn btn-sm btn-light-primary js-gallery-optimize"
+                    data-status-url="{{ path('admin:api:gallery:optimize-status', {model: model, modelId: model_id, galleryName: model_name}) }}"
+                    data-url="{{ path('admin:api:gallery:optimize', {model: model, modelId: model_id, galleryName: model_name}) }}"
+                    title="Zmenší a zkomprimuje obrázky galerie, původní soubory budou přepsány">
+                <i class="bi bi-magic"></i>
+                <span class="js-gallery-optimize-label">Optimalizovat obrázky</span>
+            </button>
+        </div>
+    {% endif %}
     <div class="gallery-grid-empty text-center py-16 text-gray-500 border border-dashed border-gray-300 rounded my-4 {{ gallery_items is not empty ? 'd-none' : '' }}">
         <i class="bi bi-images fs-3x mb-4 d-block"></i>
         <div class="fs-6">Galerie neobsahuje žádné položky.</div>
@@ -93,7 +107,7 @@ Scripts: include '@CmsBundle/admin/partials/gallery-scripts.html.twig' on the pa
                         {# simple view: delete control only (in the preview corner) #}
                         {% if not simple %}
                             {% if item.width and item.height %}
-                                <div class="fs-8 text-gray-500 mb-3">{{ item.width }} × {{ item.height }} px</div>
+                                <div class="fs-8 text-gray-500 mb-3" id="gallery-item-dims-{{ item.id }}">{{ item.width }} × {{ item.height }} px</div>
                             {% endif %}
 
                             <div class="mt-auto d-flex gap-1">

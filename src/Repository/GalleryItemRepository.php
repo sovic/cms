@@ -11,6 +11,7 @@ use Exception;
 use SortDirection;
 use Sovic\Cms\Entity\Gallery;
 use Sovic\Cms\Entity\GalleryItem;
+use Sovic\Cms\Gallery\GalleryUtils;
 
 /**
  * @method GalleryItem|null find($id, $lockMode = null, $lockVersion = null)
@@ -123,5 +124,50 @@ class GalleryItemRepository extends EntityRepository
         }
 
         return null;
+    }
+
+    /**
+     * Images of the gallery for GalleryOptimizer, ordered by id after the cursor.
+     *
+     * @return GalleryItem[]
+     */
+    public function findForOptimization(Gallery $gallery, ?int $afterId, int $limit, bool $force = false): array
+    {
+        $qb = $this->getOptimizationQueryBuilder($gallery, $afterId, $force);
+        $qb->orderBy('gi.id', SortDirection::Ascending);
+        $qb->setMaxResults($limit);
+
+        return $qb->getQuery()->getResult();
+    }
+
+    public function countForOptimization(Gallery $gallery, ?int $afterId = null, bool $force = false): int
+    {
+        $qb = $this->getOptimizationQueryBuilder($gallery, $afterId, $force);
+        $qb->select('COUNT(gi.id)');
+
+        return (int) $qb->getQuery()->getSingleScalarResult();
+    }
+
+    private function getOptimizationQueryBuilder(Gallery $gallery, ?int $afterId, bool $force): QueryBuilder
+    {
+        $qb = $this->getEntityManager()->createQueryBuilder();
+        $qb->select('gi');
+        $qb->from(GalleryItem::class, 'gi');
+        $qb->where('gi.gallery = :gallery');
+        $qb->setParameter('gallery', $gallery);
+        $qb->andWhere('gi.isTemp = false');
+        $qb->andWhere('gi.path IS NOT NULL');
+        $qb->andWhere('LOWER(gi.extension) IN (:extensions)');
+        $qb->setParameter('extensions', GalleryUtils::ImageExtensions);
+
+        if (!$force) {
+            $qb->andWhere('gi.isOptimized = false');
+        }
+        if ($afterId !== null) {
+            $qb->andWhere('gi.id > :after_id');
+            $qb->setParameter('after_id', $afterId);
+        }
+
+        return $qb;
     }
 }

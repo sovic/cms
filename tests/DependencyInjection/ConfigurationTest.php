@@ -4,6 +4,7 @@ namespace Sovic\Cms\Tests\DependencyInjection;
 
 use PHPUnit\Framework\TestCase;
 use Sovic\Cms\DependencyInjection\Configuration;
+use Sovic\Cms\Gallery\Optimizer\ImageOptimizerConfig;
 use Symfony\Component\Config\Definition\Exception\InvalidConfigurationException;
 use Symfony\Component\Config\Definition\Processor;
 
@@ -24,6 +25,31 @@ final class ConfigurationTest extends TestCase
 
         self::assertSame('/gallery', $gallery['base_url']);
         self::assertSame(25, $gallery['upload_max_files']);
+    }
+
+    public function testGalleryOptimizerDefaultsMatchConfig(): void
+    {
+        $options = $this->process([])['gallery']['optimizer'];
+
+        self::assertSame(90, $options['jpeg_quality']);
+        self::assertTrue($options['keep_exif']);
+        // bundle defaults and ImageOptimizerConfig defaults must not drift apart
+        self::assertEquals(new ImageOptimizerConfig(), ImageOptimizerConfig::fromArray($options));
+    }
+
+    public function testGalleryOptimizerZeroMeansNoLimit(): void
+    {
+        $options = $this->process(['gallery' => ['optimizer' => ['max_filesize' => 0, 'max_pixels' => 0]]])['gallery']['optimizer'];
+        $config = ImageOptimizerConfig::fromArray($options);
+
+        self::assertNull($config->maxFilesize);
+        self::assertNull($config->maxPixels);
+    }
+
+    public function testGalleryOptimizerQualityOutOfRange(): void
+    {
+        $this->expectException(InvalidConfigurationException::class);
+        $this->process(['gallery' => ['optimizer' => ['jpeg_quality' => 101]]]);
     }
 
     public function testGalleryBaseUrlOverride(): void
