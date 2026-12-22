@@ -235,7 +235,17 @@ class EmailManager implements EmailManagerInterface
      */
     protected function attachFiles(\Symfony\Component\Mime\Email $message, Email $email): ?string
     {
-        $items = $this->getAttachmentItems($email);
+        return $this->attachItems($message, $this->getAttachmentItems($email));
+    }
+
+    /**
+     * Attaches the files of gallery items to the message, in the given order.
+     * Returns an error when a file is missing or cannot be read, the message must not be sent without it.
+     *
+     * @param GalleryItem[] $items
+     */
+    public function attachItems(\Symfony\Component\Mime\Email $message, array $items): ?string
+    {
         if (empty($items)) {
             return null;
         }
@@ -268,14 +278,30 @@ class EmailManager implements EmailManagerInterface
     }
 
     /**
-     * @return GalleryItem[]
+     * Files of the email template attachments gallery (EmailTemplate).
+     *
+     * @return GalleryItem[] in gallery order, without unfinished uploads
      */
-    protected function getAttachmentItems(Email $email): array
+    public function getAttachmentItems(Email $email): array
+    {
+        return $this->getGalleryItems(
+            EmailTemplate::GalleryModelName,
+            $email->getId(),
+            EmailTemplate::AttachmentsGalleryName,
+        );
+    }
+
+    /**
+     * Files of any gallery, to be attached with attachItems() (e.g. documents of an application model).
+     *
+     * @return GalleryItem[] in gallery order, without unfinished uploads
+     */
+    public function getGalleryItems(string $model, int $modelId, string $galleryName): array
     {
         $gallery = $this->em->getRepository(GalleryEntity::class)->findOneBy([
-            'model' => EmailTemplate::GalleryModelName,
-            'modelId' => $email->getId(),
-            'name' => EmailTemplate::AttachmentsGalleryName,
+            'model' => $model,
+            'modelId' => $modelId,
+            'name' => $galleryName,
         ]);
         if (null === $gallery) {
             return [];
