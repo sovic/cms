@@ -35,8 +35,7 @@ class GalleryItemRepository extends EntityRepository
         $qb->andWhere('g.name = :gallery_name');
         $qb->setParameter(':gallery_name', $gallery->getName());
 
-        // items are left-joined, skip the null row of an empty gallery
-        $qb->andWhere('gi.id IS NOT NULL');
+        $qb->andWhere('gi.isTemp = 0');
 
         return $qb;
     }
@@ -56,8 +55,7 @@ class GalleryItemRepository extends EntityRepository
         $qb->andWhere('g.name = :gallery_name');
         $qb->setParameter(':gallery_name', $galleryName);
 
-        // items are left-joined, skip the null row of an empty gallery
-        $qb->andWhere('gi.id IS NOT NULL');
+        $qb->andWhere('gi.isTemp = 0');
 
         return $qb;
     }
@@ -159,6 +157,7 @@ class GalleryItemRepository extends EntityRepository
         $qb->from(GalleryItem::class, 'gi');
         $qb->where('gi.gallery = :gallery');
         $qb->setParameter('gallery', $gallery);
+        $qb->andWhere('gi.isTemp = false');
         $qb->andWhere('gi.path IS NOT NULL');
         $qb->andWhere('LOWER(gi.extension) IN (:extensions)');
         $qb->setParameter('extensions', GalleryUtils::ImageExtensions);
@@ -239,7 +238,8 @@ class GalleryItemRepository extends EntityRepository
         $qb = $this->getEntityManager()->createQueryBuilder();
         $qb->select('gi');
         $qb->from(GalleryItem::class, 'gi');
-        $qb->where('gi.path IS NOT NULL');
+        $qb->where('gi.isTemp = false');
+        $qb->andWhere('gi.path IS NOT NULL');
         $qb->andWhere('LOWER(gi.extension) IN (:extensions)');
         $qb->setParameter('extensions', GalleryUtils::ImageExtensions);
 
