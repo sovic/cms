@@ -23,7 +23,6 @@ trait SettingsTrait
         SettingGroupId $group,
         string         $key,
         mixed          $default = null,
-        ?Project       $project = null,
     ): mixed {
         return $this->appSettings->get($group->value, $key, $default);
     }

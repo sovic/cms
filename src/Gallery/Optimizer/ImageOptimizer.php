@@ -211,7 +211,7 @@ final class ImageOptimizer
                 $image->resizeImage($config->maxWidth, $config->maxHeight, Imagick::FILTER_LANCZOS, 1, true);
             }
 
-            $reencode = $resized || $rotated || match ($format) {
+            $reEncode = $resized || $rotated || match ($format) {
                 // estimated quality of the source, 0 = unknown
                 'JPEG' => $sourceQuality === 0 || $sourceQuality > $config->jpegQuality,
                 'WEBP' => true,
@@ -219,7 +219,7 @@ final class ImageOptimizer
                 default => false,
             };
 
-            if (!$reencode) {
+            if (!$reEncode) {
                 if (!copy($sourcePath, $targetPath)) {
                     throw new ImagickException('target_not_writable');
                 }
@@ -290,7 +290,7 @@ final class ImageOptimizer
     {
         if ($config->pngLossy) {
             $output = $path . '.pngquant';
-            $command = [
+            $pngquantCommand = [
                 '--quality=' . $config->pngQualityMin . '-' . $config->pngQualityMax,
                 '--skip-if-larger',
                 '--force',
@@ -298,14 +298,14 @@ final class ImageOptimizer
                 $output,
             ];
             if (!$config->keepExif) {
-                $command[] = '--strip';
+                $pngquantCommand[] = '--strip';
             }
-            $command[] = '--';
-            $command[] = $path;
+            $pngquantCommand[] = '--';
+            $pngquantCommand[] = $path;
 
             try {
                 // exit 98 = result larger, 99 = quality below min, the input is kept in both cases
-                if ($this->runTool('pngquant', $command, [98, 99]) && is_file($output) && filesize($output) > 0) {
+                if ($this->runTool('pngquant', $pngquantCommand, [98, 99]) && is_file($output) && filesize($output) > 0) {
                     rename($output, $path);
                 }
             } finally {
@@ -315,12 +315,13 @@ final class ImageOptimizer
             }
         }
 
-        $command = ['-quiet', '-o2'];
+        // always, also after pngquant (lossless recompression of its output)
+        $optipngCommand = ['-quiet', '-o2'];
         if (!$config->keepExif) {
-            array_push($command, '-strip', 'all');
+            array_push($optipngCommand, '-strip', 'all');
         }
-        $command[] = $path;
-        $this->runTool('optipng', $command);
+        $optipngCommand[] = $path;
+        $this->runTool('optipng', $optipngCommand);
     }
 
     /**

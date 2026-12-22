@@ -1,4 +1,4 @@
-<?php
+<?php /** @noinspection PhpTooLongMemberReferenceChainInspection */
 
 namespace Sovic\Cms\DependencyInjection;
 

@@ -42,7 +42,7 @@ class Gallery extends AbstractEntityModel
     }
 
     /**
-     * Uploaded images get their thumbnail right away (when sovic_cms.gallery.thumb.enabled), without it they are
+     * Uploaded images get their thumbnail right away (when sovic_cms.gallery.thumb.enabled), without it, they are
      * left to the gallery:generate-thumbs command.
      */
     public function setThumbGenerator(?GalleryThumbGenerator $thumbGenerator): void

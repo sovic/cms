@@ -139,7 +139,7 @@ final class GalleryOptimizer
                 $item->setWidth($result->width);
                 $item->setHeight($result->height);
                 $item->setFilesize($result->sizeAfter);
-            } elseif ($item->getFilesize() === null && $result->sizeBefore !== null) {
+            } elseif ($result->sizeBefore !== null && $item->getFilesize() === null) {
                 $item->setFilesize($result->sizeBefore);
             }
             if ($result->status->isFinal()) {

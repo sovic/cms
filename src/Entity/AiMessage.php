@@ -34,7 +34,7 @@ class AiMessage
     private string $content;
 
     #[Column(name: 'html', type: Types::TEXT, length: 4294967295, nullable: true, options: ['default' => null])]
-    private ?string $html = null;
+    private ?string $html;
 
     #[Column(name: 'input_tokens', type: Types::INTEGER, options: ['default' => 0])]
     private int $inputTokens = 0;
@@ -42,8 +42,12 @@ class AiMessage
     #[Column(name: 'output_tokens', type: Types::INTEGER, options: ['default' => 0])]
     private int $outputTokens = 0;
 
-    public function __construct(AiConversation $conversation, AiMessageRole $role, string $content, ?string $html = null)
-    {
+    public function __construct(
+        AiConversation $conversation,
+        AiMessageRole  $role,
+        string         $content,
+        ?string        $html = null,
+    ) {
         $this->conversation = $conversation;
         $this->role = $role;
         $this->content = $content;
