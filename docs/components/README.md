@@ -11,7 +11,7 @@ namespace.
 | [Detail tabs](detail-tabs/README.md)  | `templates/admin/macros/detail.html.twig` | Admin detail page tabs, overflow in a dropdown |
 | [Geography maps](geography/README.md) | `templates/geography/`                    | Clickable SVG maps of CZ regions and districts |
 | [Group actions](group-actions/README.md) | `templates/admin/macros/data-list.html.twig` | Data list buttons acting on the checked rows |
-| [Help guide](help-guide/README.md)    | `templates/admin/macros/guide.html.twig`, `templates/admin/help/guide-step.html.twig` | Step-by-step user guides in the admin help |
+| [Help guide](help-guide/README.md)    | `templates/admin/macros/guide.html.twig`, `templates/admin/help/guide-step.html.twig`, `templates/admin/help/drawer.html.twig` | Step-by-step user guides in the admin help or in a drawer |
 
 ## Structure
 

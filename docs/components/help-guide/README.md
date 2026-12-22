@@ -6,9 +6,10 @@ advanced, the texts are in Czech.
 
 | Template                                          | Shows                                                       |
 |---------------------------------------------------|-------------------------------------------------------------|
-| `@CmsBundle/admin/macros/guide.html.twig`         | macros `summary`, `part_title`, `fields`, `notice`, `errors`, `flow_node`, `flow_arrow` |
+| `@CmsBundle/admin/macros/guide.html.twig`         | macros `summary`, `part_title`, `fields`, `notice`, `errors`, `flow_node`, `flow_arrow`, `drawer_button` |
 | `@CmsBundle/admin/help/guide-step.html.twig`      | one step (timeline item), used with `{% embed %}`           |
 | `@CmsBundle/admin/help/index.html.twig`           | help page: tabs per section, item cards + selected item     |
+| `@CmsBundle/admin/help/drawer.html.twig`          | one guide in a drawer on the right, opened by a button      |
 
 No CSS or JS to include: timeline, notice and badge styles are part of the admin theme (`style.bundle.css`), Keen icons
 of `plugins.bundle.css`, both loaded by the admin layout.
@@ -40,6 +41,35 @@ or a template, an empty section renders an empty tab.
 ```
 
 A section can also set `template` to replace the whole accordion (e.g. API documentation).
+
+## Help drawer
+
+A guide can also be shown next to the page it describes, in a drawer on the right (the same drawer as the AI
+assistant): e.g. for visitors filling in a public form, who do not see the help page. The drawer needs the Keen
+`scripts.bundle.js`, loaded by the admin layout.
+
+| Parameter   | Type   | Default              | Description                                          |
+|-------------|--------|----------------------|------------------------------------------------------|
+| `title`     | string | `Nápověda`           | Drawer heading.                                      |
+| `template`  | string | (required)           | Guide template rendered in the drawer.               |
+| `toggle_id` | string | `help-drawer-toggle` | Id of the opening button; change it for two drawers. |
+
+```twig
+{% import '@CmsBundle/admin/macros/guide.html.twig' as guide %}
+
+{{ form_macro.card_header('Registrace člena', toolbar: guide.drawer_button()) }}
+…
+{% include '@CmsBundle/admin/help/drawer.html.twig' with {
+    title: 'Nápověda k přihlášce',
+    template: 'help/public/member-registration.html.twig',
+} %}
+```
+
+### `guide.drawer_button(label = 'Nápověda', toggle_id = 'help-drawer-toggle')`
+
+Button opening the drawer with the same `toggle_id`.
+
+A guide for visitors describes only what they fill in and see, never the admin side.
 
 ## Parameters
 

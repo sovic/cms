@@ -157,3 +157,15 @@
         <i class="ki-outline ki-arrow-down fs-2 text-gray-500"></i>
     </div>
 {% endmacro %}
+
+{#
+    Button opening the help drawer (@CmsBundle/admin/help/drawer.html.twig), e.g. in a card header toolbar.
+    @param label string
+    @param toggle_id string the drawer's toggle_id
+#}
+{% macro drawer_button(label = 'Nápověda', toggle_id = 'help-drawer-toggle') %}
+    <button type="button" class="btn btn-sm btn-light-primary" id="{{ toggle_id }}">
+        <i class="ki-outline ki-question-2 fs-4 me-1"></i>
+        {{ label }}
+    </button>
+{% endmacro %}

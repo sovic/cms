@@ -1,0 +1,39 @@
+{#
+    Help drawer: a guide in a drawer on the right side of the page (same drawer as the AI assistant), e.g. for a public
+    form. Open it with a button of id `toggle_id`, see the guide.drawer_button macro.
+    See docs/components/help-guide/README.md.
+
+    @param title string drawer heading
+    @param template string guide template rendered in the drawer
+    @param toggle_id string id of the opening button, default help-drawer-toggle
+#}
+{% set toggle_id = toggle_id|default('help-drawer-toggle') %}
+<div id="{{ toggle_id }}-drawer"
+     class="bg-white"
+     data-kt-drawer="true"
+     data-kt-drawer-activate="true"
+     data-kt-drawer-toggle="#{{ toggle_id }}"
+     data-kt-drawer-close="#{{ toggle_id }}-close"
+     data-kt-drawer-direction="end"
+     data-kt-drawer-width="{default:'100%', 'md': '640px'}"
+     style="z-index: 1150;">
+
+    <div class="card w-100 rounded-0 d-flex flex-column h-100">
+        <div class="card-header pe-5 flex-shrink-0">
+            <div class="card-title">
+                <i class="ki-outline ki-book-open fs-2 text-primary me-2"></i>
+                {{ title|default('Nápověda') }}
+            </div>
+
+            <div class="card-toolbar">
+                <div class="btn btn-sm btn-icon btn-active-light-primary" id="{{ toggle_id }}-close" aria-label="Zavřít">
+                    <i class="ki-duotone ki-cross fs-2"><span class="path1"></span><span class="path2"></span></i>
+                </div>
+            </div>
+        </div>
+
+        <div class="card-body scroll-y flex-grow-1 text-gray-700">
+            {% include template %}
+        </div>
+    </div>
+</div>
