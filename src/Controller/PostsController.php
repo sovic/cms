@@ -113,7 +113,7 @@ class PostsController extends ProjectBaseController
         if ($cover) {
             // TODO add gallery->setBaseUrl() method
             $baseUrl = $this->settings->get('gallery', 'base_url');
-            $cover['small'] = $baseUrl . '/' . $cover['small'];
+            $cover['thumb'] = $baseUrl . '/' . $cover['thumb'];
             $cover['big'] = $baseUrl . '/' . $cover['big'];
             $cover['full'] = $baseUrl . '/' . $cover['full'];
         }

@@ -32,7 +32,7 @@
             {% if is_group_actions_enabled %}
                 {{ data_list.checkbox_all() }}
             {% endif %}
-            <th class="w-150px" data-dt-column="1">
+            <th class="w-150px min-w-150px" data-dt-column="1">
                 <span class="dt-column-title">Náhled</span>
             </th>
             <th class="min-w-100px" data-dt-column="2">
@@ -52,21 +52,13 @@
                         {{ data_list.checkbox(post.id) }}
                     </td>
                 {% endif %}
-                <td>
-                    {% if post.cover_photo %}
-                        <div class="d-flex align-items-center">
-                            <a href="{{ detail_url }}" class="symbol symbol-125px">
-                                <span class="symbol-label"
-                                      style="background-image:url({{ post.cover_photo.big }});"></span>
-                            </a>
-                        </div>
-                    {% else %}
-                        <div class="symbol symbol-125px">
-                            <span class="symbol-label bg-gray-100 text-warning rounded">
-                                <i class="bi bi-image fs-2"></i>
-                            </span>
-                        </div>
-                    {% endif %}
+                <td class="align-middle">
+                    <a href="{{ detail_url }}" class="d-block w-150px">
+                        {{ include('@CmsBundle/admin/partials/list-image.html.twig', {
+                            image_url: post.cover_photo.thumb ?? null,
+                            label: post.heading,
+                        }, with_context: false) }}
+                    </a>
                 </td>
                 <td class="align-top">
                     <a href="{{ detail_url }}"

@@ -8,9 +8,9 @@ Every gallery image gets a thumbnail stored next to the file, with `_thumb` befo
 1/a/2/b/3/c/1a2b3c…/123_thumb.jpg  thumbnail
 ```
 
-`GalleryUtils::getThumbPath()` builds the path. The item gets `is_thumb_generated`, and its `small` URL
+`GalleryUtils::getThumbPath()` builds the path. The item gets `is_thumb_generated`, and its `thumb` URL
 (`GalleryItemResultSet`, `ImageSizeId::Thumb`) points to the thumbnail. Items without one keep the
-original file as `small`.
+original file as `thumb`.
 
 | Class                                         | Role                                                              |
 |-----------------------------------------------|-------------------------------------------------------------------|

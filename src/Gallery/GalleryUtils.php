@@ -44,8 +44,9 @@ final class GalleryUtils
                 $result[$size->value] = $baseUrl . '/' . $path;
                 continue;
             }
+
             // legacy storage, before StorageMigration
-            $result[$size->value] = StorageMigration::getLegacyPath($item, $dirUrl, $size->value);
+            $result[$size->value] = StorageMigration::getLegacyPath($item, $dirUrl, $size->getLegacyVariant());
         }
 
         return $result;

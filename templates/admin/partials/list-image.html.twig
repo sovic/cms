@@ -1,0 +1,21 @@
+{#
+Image in an admin list column, the placeholder (icon + label) is always rendered under the image,
+the image is revealed only once loaded, so a missing URL or a failed image keeps the placeholder.
+Variables: image_url (string|null), label (string)
+#}
+<div class="position-relative d-flex flex-column align-items-center justify-content-center rounded bg-light p-2 w-100"
+     style="height: 120px;">
+    <i class="bi bi-image text-muted" style="font-size: 2rem;"></i>
+    <span class="text-muted text-center text-truncate mt-1 w-100" style="font-size: .7rem;">{{ label }}</span>
+    {% if image_url %}
+        <div class="position-absolute top-0 start-0 w-100 h-100 rounded overflow-hidden invisible">
+            <img src="{{ image_url }}"
+                 alt=""
+                 loading="lazy"
+                 onload="this.parentElement.classList.remove('invisible')"
+                 class="w-100 h-100"
+                 style="object-fit: cover;">
+            {# overlays (badges) go here, so they appear only with a loaded image #}
+        </div>
+    {% endif %}
+</div>

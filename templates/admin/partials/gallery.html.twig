@@ -26,7 +26,7 @@ and the "Přegenerovat náhledy" button (GalleryThumbGenerator, thumbnails of al
     {# full view only: downscales and recompresses the images in place (gallery.js, GalleryOptimizer) #}
     {% if not simple %}
         <div class="d-flex justify-content-end gap-2 mb-3">
-            {# regenerates the thumbnails (item.small) of all images (gallery.js, GalleryThumbGenerator) #}
+            {# regenerates the thumbnails (item.thumb) of all images (gallery.js, GalleryThumbGenerator) #}
             <button type="button"
                     class="btn btn-sm btn-light-primary js-gallery-thumbs"
                     data-url="{{ path('admin:api:gallery:thumbs', {model: model, modelId: model_id, galleryName: model_name}) }}"
@@ -67,7 +67,7 @@ and the "Přegenerovat náhledy" button (GalleryThumbGenerator, thumbnails of al
                                             <i class="bi bi-image text-gray-400 fs-3x"></i>
                                         </div>
                                         {# hidden until loaded (gallery.js), a failed image leaves the placeholder visible #}
-                                        <img src="{{ item.small }}"
+                                        <img src="{{ item.thumb }}"
                                              alt="{{ item.name }}"
                                              loading="lazy"
                                              class="invisible js-gallery-img"

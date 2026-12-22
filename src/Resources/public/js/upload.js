@@ -9,7 +9,7 @@
                         <div class="d-flex align-items-center justify-content-center">
                             <i class="bi bi-image text-gray-400 fs-3x"></i>
                         </div>
-                        <img src="${item.small}" alt="${item.name}" loading="lazy" class="invisible js-gallery-img" style="object-fit: cover;">
+                        <img src="${item.thumb}" alt="${item.name}" loading="lazy" class="invisible js-gallery-img" style="object-fit: cover;">
                     </div>
                     <div class="overlay-layer card-rounded bg-dark bg-opacity-25 shadow">
                         <i class="bi bi-eye-fill text-white fs-3x"></i>
