@@ -5,10 +5,12 @@ namespace Sovic\Cms\Gallery\Optimizer;
 final readonly class ImageOptimizeResult
 {
     /**
+     * @param ImageOptimizeStatus $status
      * @param int|null $sizeBefore bytes of the source file
      * @param int|null $sizeAfter bytes of the optimized file, equals sizeBefore when the original is kept
      * @param int|null $width dimensions of the kept file (optimized or original)
      * @param int|null $height
+     * @param bool $resized
      * @param string|null $message detail of Failed / skipped states
      */
     public function __construct(
