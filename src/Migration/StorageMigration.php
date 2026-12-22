@@ -10,7 +10,7 @@ use League\Flysystem\FilesystemOperator;
 use League\Flysystem\Visibility;
 use Sovic\Cms\Entity\Gallery;
 use Sovic\Cms\Entity\GalleryItem;
-use Sovic\Cms\Gallery\GalleryHelper;
+use Sovic\Cms\Gallery\ImageSizeId;
 use Sovic\Cms\Repository\GalleryItemRepository;
 
 class StorageMigration extends AbstractMigration
@@ -77,7 +77,11 @@ class StorageMigration extends AbstractMigration
                     continue;
                 }
 
-                $paths = GalleryHelper::getMediaPaths($item, '', $options['variants']);
+                $dirUrl = '/' . $item->getModel() . '/' . sprintf('%04d', $item->getId() / 100);
+                $paths = [];
+                foreach ($options['variants'] as $variant) {
+                    $paths[$variant] = self::getLegacyPath($item, $dirUrl, $variant);
+                }
                 foreach ($paths as $path) {
                     if ($filesystem->fileExists($path)) {
                         $newPath = $newStoragePath . '/' . basename($path);
@@ -85,7 +89,7 @@ class StorageMigration extends AbstractMigration
                     }
                 }
 
-                $originalPath = $paths[GalleryHelper::SIZE_FULL];
+                $originalPath = self::getLegacyPath($item, $dirUrl, ImageSizeId::Full->value);
                 $item->setPath($newStoragePath . '/' . basename($originalPath));
                 $this->entityManager->persist($item);
             }
@@ -95,5 +99,17 @@ class StorageMigration extends AbstractMigration
         }
 
         $this->entityManager->flush();
+    }
+
+    /**
+     * Path of a file in the legacy storage: <dir>/<id>.<ext> (full), <dir>/<id>_<variant>.<ext> (other variants).
+     */
+    public static function getLegacyPath(GalleryItem $item, string $dirUrl, string $variant): string
+    {
+        if ($variant === ImageSizeId::Full->value) {
+            return $dirUrl . '/' . $item->getId() . '.' . $item->getExtension();
+        }
+
+        return $dirUrl . '/' . $item->getId() . '_' . $variant . '.' . $item->getExtension();
     }
 }

@@ -194,11 +194,11 @@ class Gallery extends AbstractEntityModel
 ////        $results = [];
 ////        /** @var GalleryItem $item */
 ////        foreach ($items as $item) {
-////            $mediaPaths = GalleryHelper::getMediaPaths($item, $this->baseUrl, [GalleryHelper::SIZE_FULL]);
+////            $mediaPaths = GalleryUtils::getMediaPaths($item, $this->baseUrl, [ImageSizeId::Full]);
 ////            $result = [
 ////                'name' => File::publicFileName($item->getName(), $item->getExtension()),
 ////                'filename' => $item->getName() . '.' . $item->getExtension(),
-////                'url' => $mediaPaths[GalleryHelper::SIZE_FULL],
+////                'url' => $mediaPaths[ImageSizeId::Full->value],
 ////            ];
 ////            $results[] = $result;
 ////        }

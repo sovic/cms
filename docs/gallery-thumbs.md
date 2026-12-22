@@ -9,7 +9,7 @@ Every gallery image gets a thumbnail stored next to the file, with `_thumb` befo
 ```
 
 `GalleryUtils::getThumbPath()` builds the path. The item gets `is_thumb_generated`, and its `small` URL
-(`GalleryItemResultSet`, `GalleryHelper::SIZE_THUMB`) points to the thumbnail. Items without one keep the
+(`GalleryItemResultSet`, `ImageSizeId::Thumb`) points to the thumbnail. Items without one keep the
 original file as `small`.
 
 | Class                                         | Role                                                              |

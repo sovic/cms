@@ -8,7 +8,8 @@ use SortDirection;
 use Sovic\Cms\Entity\GalleryItem;
 use Sovic\Cms\Entity\PostTag;
 use Sovic\Cms\Entity\Tag;
-use Sovic\Cms\Gallery\GalleryHelper;
+use Sovic\Cms\Gallery\GalleryUtils;
+use Sovic\Cms\Gallery\ImageSizeId;
 use Sovic\Cms\Repository\GalleryItemRepository;
 
 class PostResultSet
@@ -97,10 +98,10 @@ class PostResultSet
         $result = [];
         /** @var GalleryItem $entity */
         foreach ($entities as $entity) {
-            $cover = GalleryHelper::getMediaPaths(
+            $cover = GalleryUtils::getMediaPaths(
                 $entity,
                 $this->galleryBaseUrl,
-                GalleryHelper::SIZES_SET_ALL
+                ImageSizeId::cases(),
             );
             $result[$entity->getModelId()] = $cover;
         }

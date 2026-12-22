@@ -42,7 +42,7 @@ class GalleryItemResultSet
                 'width' => $item->getWidth(),
                 'height' => $item->getHeight(),
             ];
-            $mediumPaths = GalleryHelper::getMediaPaths($item, $this->baseUrl, GalleryHelper::SIZES_SET_ALL);
+            $mediumPaths = GalleryUtils::getMediaPaths($item, $this->baseUrl, ImageSizeId::cases());
             $results[] = array_merge($result, $mediumPaths);
         }
 
