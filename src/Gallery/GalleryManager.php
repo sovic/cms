@@ -8,6 +8,7 @@ use InvalidArgumentException;
 use League\Flysystem\FilesystemOperator;
 use Sovic\Cms\Entity\GalleryConfigurableModelInterface;
 use Sovic\Cms\Entity\GalleryModelInterface;
+use Sovic\Cms\Gallery\Thumb\GalleryThumbGenerator;
 use Symfony\Contracts\Service\Attribute\Required;
 
 final class GalleryManager
@@ -20,6 +21,8 @@ final class GalleryManager
     private EntityManagerInterface $entityManager;
 
     private FilesystemOperator $filesystemOperator;
+
+    private ?GalleryThumbGenerator $thumbGenerator = null;
 
     private string $modelName;
     private int $modelId;
@@ -57,6 +60,14 @@ final class GalleryManager
     }
 
     /**
+     * Passed to the galleries, uploaded images get their thumbnail right away, see Gallery::setThumbGenerator().
+     */
+    public function setThumbGenerator(?GalleryThumbGenerator $thumbGenerator): void
+    {
+        $this->thumbGenerator = $thumbGenerator;
+    }
+
+    /**
      * Get a gallery, if it doesn't exist, create it.
      */
     public function loadGallery(?string $galleryName = null): Gallery
@@ -82,10 +93,7 @@ final class GalleryManager
         $this->entityManager->flush();
 
         $gallery = new Gallery($entity);
-        $gallery->setEntityManager($this->entityManager);
-        if (isset($this->filesystemOperator)) {
-            $gallery->setFilesystemOperator($this->filesystemOperator);
-        }
+        $this->initGallery($gallery);
 
         return $gallery;
     }
@@ -106,10 +114,7 @@ final class GalleryManager
         }
 
         $gallery = new Gallery($entity);
-        $gallery->setEntityManager($this->entityManager);
-        if (isset($this->filesystemOperator)) {
-            $gallery->setFilesystemOperator($this->filesystemOperator);
-        }
+        $this->initGallery($gallery);
 
         return $gallery;
     }
@@ -126,14 +131,20 @@ final class GalleryManager
         $galleries = [];
         foreach ($entities as $entity) {
             $gallery = new Gallery($entity);
-            $gallery->setEntityManager($this->entityManager);
-            if (isset($this->filesystemOperator)) {
-                $gallery->setFilesystemOperator($this->filesystemOperator);
-            }
+            $this->initGallery($gallery);
             $galleries[] = $gallery;
         }
 
         return $galleries;
+    }
+
+    private function initGallery(Gallery $gallery): void
+    {
+        $gallery->setEntityManager($this->entityManager);
+        if (isset($this->filesystemOperator)) {
+            $gallery->setFilesystemOperator($this->filesystemOperator);
+        }
+        $gallery->setThumbGenerator($this->thumbGenerator);
     }
 
     private function validateGalleryName(?string $galleryName): string

@@ -12,6 +12,7 @@ use League\Flysystem\FilesystemOperator;
 use League\Flysystem\Visibility;
 use Sovic\Cms\Entity\Gallery as GalleryEntity;
 use Sovic\Cms\Entity\GalleryItem;
+use Sovic\Cms\Gallery\Thumb\GalleryThumbGenerator;
 use Sovic\Cms\Repository\GalleryItemRepository;
 use Sovic\Common\Model\AbstractEntityModel;
 use RuntimeException;
@@ -28,6 +29,8 @@ class Gallery extends AbstractEntityModel
 {
     private FilesystemOperator $filesystemOperator;
 
+    private ?GalleryThumbGenerator $thumbGenerator = null;
+
     public function __construct(GalleryEntity $entity)
     {
         $this->setEntity($entity);
@@ -36,6 +39,15 @@ class Gallery extends AbstractEntityModel
     public function setFilesystemOperator(FilesystemOperator $filesystemOperator): void
     {
         $this->filesystemOperator = $filesystemOperator;
+    }
+
+    /**
+     * Uploaded images get their thumbnail right away (when sovic_cms.gallery.thumb.enabled), without it they are
+     * left to the gallery:generate-thumbs command.
+     */
+    public function setThumbGenerator(?GalleryThumbGenerator $thumbGenerator): void
+    {
+        $this->thumbGenerator = $thumbGenerator;
     }
 
     public function getCoverImage(): ?array
@@ -257,22 +269,24 @@ class Gallery extends AbstractEntityModel
     }
 
     /**
+     * @param int|null $position 0-based position in the gallery (order of the files in the uploader, uploads finish
+     *                           in any order), null = after the last item
      * @throws FilesystemException
      * @throws ImagickException
      */
-    public function uploadFile(UploadedFile $file): GalleryItem
+    public function uploadFile(UploadedFile $file, ?int $position = null): GalleryItem
     {
         $extension = strtolower($file->getClientOriginalExtension());
         $filename = pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME);
 
-        return $this->handleUpload($file->getPathname(), $extension, $filename);
+        return $this->handleUpload($file->getPathname(), $extension, $filename, $position);
     }
 
     /**
      * @throws ImagickException
      * @throws FilesystemException
      */
-    private function handleUpload(string $path, string $extension, string $filename): GalleryItem
+    private function handleUpload(string $path, string $extension, string $filename, ?int $position = null): GalleryItem
     {
         if (!file_exists($path)) {
             throw new InvalidArgumentException('invalid path');
@@ -296,7 +310,8 @@ class Gallery extends AbstractEntityModel
             $item->setHeight($height);
         }
 
-        $item->setSequence($this->getItemsCount() + 1);
+        // 1-based like count + 1, items with the same sequence are ordered by id
+        $item->setSequence(($position ?? $this->getItemsCount()) + 1);
         $item->setCreateDate(new DateTimeImmutable());
         $item->setIsTemp(true);
         if ($isImage && $this->getCoverImage() === null) {
@@ -330,6 +345,11 @@ class Gallery extends AbstractEntityModel
         $item->setIsTemp(false);
         $em->persist($item);
         $em->flush();
+
+        // from the local file, no download; a failure is logged and leaves the item to gallery:generate-thumbs
+        if ($isImage && $this->thumbGenerator?->isEnabledOnUpload()) {
+            $this->thumbGenerator->generateForItem($item, $path);
+        }
 
         return $item;
     }
@@ -452,6 +472,13 @@ class Gallery extends AbstractEntityModel
 
         $filesystem = $this->filesystemOperator;
         $filesystem->delete($item->getPath());
+        if ($item->isThumbGenerated() && $item->getPath()) {
+            try {
+                $filesystem->delete(GalleryUtils::getThumbPath($item->getPath()));
+            } catch (FilesystemException) {
+                // already gone (SFTP throws for a missing file), the item is deleted anyway
+            }
+        }
 
         $em = $this->getEntityManager();
         $em->remove($item);

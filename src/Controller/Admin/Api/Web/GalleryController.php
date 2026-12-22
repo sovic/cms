@@ -16,6 +16,8 @@ use Sovic\Cms\Gallery\GalleryManager;
 use Sovic\Cms\Gallery\GalleryModelResolver;
 use Sovic\Cms\Gallery\Optimizer\GalleryOptimizer;
 use Sovic\Cms\Gallery\Optimizer\GalleryOptimizerLockedException;
+use Sovic\Cms\Gallery\Thumb\GalleryThumbGenerator;
+use Sovic\Cms\Gallery\Thumb\GalleryThumbLockedException;
 use Sovic\Cms\Repository\GalleryItemRepository;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -244,6 +246,63 @@ class GalleryController extends AdminBaseController
             $result = $galleryOptimizer->optimizeBatch($gallery->getEntity(), $afterId);
         } catch (GalleryOptimizerLockedException) {
             $this->data['message'] = $t->trans('api.optimize_running', domain: 'gallery');
+
+            return $this->sendFail(409);
+        }
+
+        foreach ($result->toArray() as $key => $value) {
+            $this->data[$key] = $value;
+        }
+
+        return $this->sendSuccess();
+    }
+
+    /**
+     * Regenerates the thumbnails of one batch of images, the client repeats it with after_id = last_id
+     * until pending is 0.
+     */
+    #[Route(
+        '/admin/api/{model}/{modelId}/gallery/{galleryName}/thumbs',
+        name: 'admin:api:gallery:thumbs',
+        requirements: ['model' => '[a-z-]+', 'modelId' => '\d+', 'galleryName' => '[a-z-]+'],
+        methods: ['POST'],
+    )]
+    public function regenerateThumbs(
+        string                $model,
+        int                   $modelId,
+        string                $galleryName,
+        Request               $request,
+        GalleryModelResolver  $galleryModelResolver,
+        GalleryThumbGenerator $galleryThumbGenerator,
+        TranslatorInterface   $t,
+    ): JsonResponse {
+        $this->denyAccessUnlessGranted('ROLE_ADMIN');
+
+        $data = $this->getRequestData($request);
+        $afterId = $data['after_id'] ?? null;
+        if ($afterId !== null && (!is_int($afterId) || $afterId < 0)) {
+            $this->data['message'] = $t->trans('api.invalid_after_id', domain: 'gallery');
+
+            return $this->sendFail();
+        }
+
+        $gallery = $this->findGallery($model, $modelId, $galleryName, $galleryModelResolver, $t);
+        if ($gallery instanceof JsonResponse) {
+            return $gallery;
+        }
+        if ($gallery === null) {
+            $this->data['message'] = $t->trans('api.not_found', domain: 'gallery');
+
+            return $this->sendFail(404);
+        }
+
+        // a batch downloads, resizes and uploads several large images
+        set_time_limit(300);
+
+        try {
+            $result = $galleryThumbGenerator->regenerateBatch($gallery->getEntity(), $afterId);
+        } catch (GalleryThumbLockedException) {
+            $this->data['message'] = $t->trans('api.thumbs_running', domain: 'gallery');
 
             return $this->sendFail(409);
         }

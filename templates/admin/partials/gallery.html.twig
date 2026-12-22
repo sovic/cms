@@ -12,7 +12,8 @@ Variables:
 Full view: items are ordered with the arrows or by dragging the grip handle (gallery.js).
 Card markup is duplicated in upload.js (buildGalleryItemHtml), keep in sync.
 Scripts: include '@CmsBundle/admin/partials/gallery-scripts.html.twig' on the page (also reveals the loaded images).
-Full view has the "Optimalizovat obrázky" button (GalleryOptimizer, asks for confirmation, overwrites the originals).
+Full view has the "Optimalizovat obrázky" button (GalleryOptimizer, asks for confirmation, overwrites the originals)
+and the "Přegenerovat náhledy" button (GalleryThumbGenerator, thumbnails of all images).
 #}
 {% set model_name = model_name ?? model %}
 {% set simple = simple|default(false) %}
@@ -24,7 +25,15 @@ Full view has the "Optimalizovat obrázky" button (GalleryOptimizer, asks for co
      {% if simple %}data-layout="simple"{% endif %}>
     {# full view only: downscales and recompresses the images in place (gallery.js, GalleryOptimizer) #}
     {% if not simple %}
-        <div class="d-flex justify-content-end mb-3">
+        <div class="d-flex justify-content-end gap-2 mb-3">
+            {# regenerates the thumbnails (item.small) of all images (gallery.js, GalleryThumbGenerator) #}
+            <button type="button"
+                    class="btn btn-sm btn-light-primary js-gallery-thumbs"
+                    data-url="{{ path('admin:api:gallery:thumbs', {model: model, modelId: model_id, galleryName: model_name}) }}"
+                    title="Znovu vytvoří náhledy všech obrázků galerie">
+                <i class="bi bi-arrow-repeat"></i>
+                <span class="js-gallery-thumbs-label">Přegenerovat náhledy</span>
+            </button>
             <button type="button"
                     class="btn btn-sm btn-light-primary js-gallery-optimize"
                     data-status-url="{{ path('admin:api:gallery:optimize-status', {model: model, modelId: model_id, galleryName: model_name}) }}"

@@ -5,6 +5,7 @@ namespace Sovic\Cms\Command;
 use League\Flysystem\FilesystemOperator;
 use Sovic\Cms\Command\Trait\GalleryCommandTrait;
 use Sovic\Cms\Command\Trait\PageCommandTrait;
+use Sovic\Cms\Gallery\Thumb\GalleryThumbGenerator;
 use Sovic\Cms\Page\PageFactory;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
@@ -18,8 +19,9 @@ class AddToPageGallery extends Command
     use PageCommandTrait;
 
     public function __construct(
-        private readonly PageFactory        $pageFactory,
-        private readonly FilesystemOperator $galleryStorage
+        private readonly PageFactory           $pageFactory,
+        private readonly FilesystemOperator    $galleryStorage,
+        private readonly GalleryThumbGenerator $galleryThumbGenerator,
     ) {
         parent::__construct();
     }

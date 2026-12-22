@@ -134,6 +134,21 @@
         const maxTotal = parseInt(container.dataset.maxTotal, 10) || null;
         const acceptedFiles = container.dataset.acceptedFiles || null;
 
+        // position of each file in the gallery in the drop order, sent with the upload (sequence) and used to place
+        // its card; parallel uploads finish in any order. A new batch starts after the items in the grid.
+        let nextPosition = 0;
+
+        // card in the order of the positions, after the items rendered by the page (no position)
+        function insertCard(itemsRow, html, position) {
+            const template = document.createElement('template');
+            template.innerHTML = html.trim();
+            const card = template.content.firstElementChild;
+            card.dataset.uploadPosition = position;
+            const next = Array.from(itemsRow.querySelectorAll(':scope > [data-upload-position]'))
+                .find(el => parseInt(el.dataset.uploadPosition, 10) > position);
+            itemsRow.insertBefore(card, next || null);
+        }
+
         new Dropzone(form, {
             url: '/admin/api/upload',
             paramName: 'file',
@@ -155,6 +170,18 @@
                 }
                 done();
             },
+            init: function () {
+                this.on('addedfile', function (file) {
+                    // the file itself is already listed, it is the only one => no upload of a previous batch running
+                    if (this.files.length === 1) {
+                        nextPosition = grid ? grid.querySelectorAll('.gallery-item-col').length : 0;
+                    }
+                    file.uploadPosition = nextPosition++;
+                });
+                this.on('sending', function (file, xhr, formData) {
+                    formData.append('position', file.uploadPosition);
+                });
+            },
             addRemoveLinks: false,
             autoProcessQueue: true,
             params: {
@@ -173,7 +200,7 @@
                         if (itemsRow) {
                             const builders = {compact: buildCompactItemHtml, simple: buildSimpleGalleryItemHtml};
                             const html = (builders[grid.dataset.layout] || buildGalleryItemHtml)(item);
-                            itemsRow.insertAdjacentHTML('beforeend', html);
+                            insertCard(itemsRow, html, file.uploadPosition);
                             itemsRow.classList.remove('d-none');
                         }
                         if (emptyState) {

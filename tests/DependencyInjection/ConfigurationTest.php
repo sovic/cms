@@ -5,6 +5,7 @@ namespace Sovic\Cms\Tests\DependencyInjection;
 use PHPUnit\Framework\TestCase;
 use Sovic\Cms\DependencyInjection\Configuration;
 use Sovic\Cms\Gallery\Optimizer\ImageOptimizerConfig;
+use Sovic\Cms\Gallery\Thumb\ThumbConfig;
 use Symfony\Component\Config\Definition\Exception\InvalidConfigurationException;
 use Symfony\Component\Config\Definition\Processor;
 
@@ -50,6 +51,24 @@ final class ConfigurationTest extends TestCase
     {
         $this->expectException(InvalidConfigurationException::class);
         $this->process(['gallery' => ['optimizer' => ['jpeg_quality' => 101]]]);
+    }
+
+    public function testGalleryThumbDefaultsMatchConfig(): void
+    {
+        $options = $this->process([])['gallery']['thumb'];
+
+        self::assertTrue($options['enabled']);
+        self::assertSame(1200, $options['max_width']);
+        self::assertSame(88, $options['jpeg_quality']);
+        // bundle defaults and ThumbConfig defaults must not drift apart
+        self::assertEquals(new ThumbConfig(), ThumbConfig::fromArray($options));
+    }
+
+    public function testGalleryThumbZeroPixelsMeansNoLimit(): void
+    {
+        $options = $this->process(['gallery' => ['thumb' => ['max_pixels' => 0]]])['gallery']['thumb'];
+
+        self::assertNull(ThumbConfig::fromArray($options)->maxPixels);
     }
 
     public function testGalleryBaseUrlOverride(): void

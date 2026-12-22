@@ -45,6 +45,7 @@ class SovicCmsExtension extends Extension implements PrependExtensionInterface
         $container->setParameter('tinymce_content_css', $config['tinymce_content_css']);
         $container->setParameter('gallery_upload_max_files', $config['gallery']['upload_max_files']);
         $container->setParameter('gallery_optimizer', $config['gallery']['optimizer']);
+        $container->setParameter('gallery_thumb', $config['gallery']['thumb']);
         $container->setParameter('page_enable_tags', $config['page']['enable_tags']);
         $container->setParameter('post_enable_tags', $config['post']['enable_tags']);
 

@@ -63,6 +63,12 @@ class GalleryItem
     #[Column(name: 'is_optimized', type: 'boolean', nullable: false, options: ['default' => false])]
     protected bool $isOptimized = false;
 
+    /**
+     * The thumbnail (<path>_thumb.<ext>) exists in the storage, see GalleryThumbGenerator.
+     */
+    #[Column(name: 'is_thumb_generated', type: 'boolean', nullable: false, options: ['default' => false])]
+    protected bool $isThumbGenerated = false;
+
     #[Column(name: 'is_temp', type: 'boolean', nullable: false, options: ['default' => false])]
     protected bool $isTemp = false;
 
@@ -208,6 +214,16 @@ class GalleryItem
     public function setIsOptimized(bool $isOptimized): void
     {
         $this->isOptimized = $isOptimized;
+    }
+
+    public function isThumbGenerated(): bool
+    {
+        return $this->isThumbGenerated;
+    }
+
+    public function setIsThumbGenerated(bool $isThumbGenerated): void
+    {
+        $this->isThumbGenerated = $isThumbGenerated;
     }
 
     public function isTemp(): bool

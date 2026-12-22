@@ -50,6 +50,10 @@ return static function (ContainerConfigurator $container): void {
     $services->set(\Sovic\Cms\Gallery\Optimizer\ImageOptimizer::class);
     $services->set(\Sovic\Cms\Gallery\Optimizer\GalleryOptimizer::class);
 
+    // thumbnails, options from sovic_cms.gallery.thumb (#[Autowire] parameter gallery_thumb)
+    $services->set(\Sovic\Cms\Gallery\Thumb\ThumbGenerator::class);
+    $services->set(\Sovic\Cms\Gallery\Thumb\GalleryThumbGenerator::class);
+
     // loads gallery models by name and id for the admin gallery / upload API, collects all tagged providers
     $services->set(\Sovic\Cms\Gallery\GalleryModelResolver::class);
 };

@@ -11,6 +11,7 @@ use Sovic\Cms\Controller\Admin\AdminBaseController;
 use Sovic\Cms\Gallery\GalleryItemResultSet;
 use Sovic\Cms\Gallery\GalleryManager;
 use Sovic\Cms\Gallery\GalleryModelResolver;
+use Sovic\Cms\Gallery\Thumb\GalleryThumbGenerator;
 use Sovic\Common\Controller\Trait\JsonResponseTrait;
 use Sovic\Common\Twig\FileExtension;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -39,10 +40,11 @@ class UploadController extends AdminBaseController
         methods: ['POST'],
     )]
     public function upload(
-        Request              $request,
-        FilesystemOperator   $galleryStorage,
-        GalleryModelResolver $galleryModelResolver,
-        TranslatorInterface  $t,
+        Request               $request,
+        FilesystemOperator    $galleryStorage,
+        GalleryModelResolver  $galleryModelResolver,
+        GalleryThumbGenerator $galleryThumbGenerator,
+        TranslatorInterface   $t,
     ): JsonResponse {
         $this->denyAccessUnlessGranted('ROLE_ADMIN');
 
@@ -50,6 +52,9 @@ class UploadController extends AdminBaseController
         $modelId = (int) $request->request->get('model_id');
         $galleryName = $request->request->get('gallery_name');
         $file = $request->files->get('file');
+        // 0-based position of the file in the uploader (drop order), uploads running in parallel finish in any order
+        $position = $request->request->get('position');
+        $position = is_numeric($position) && (int) $position >= 0 ? (int) $position : null;
 
         if (!$model || !$modelId || !$galleryName || !$file) {
             $this->data['message'] = $t->trans('api.missing_params', domain: 'upload');
@@ -67,6 +72,7 @@ class UploadController extends AdminBaseController
         $manager = new GalleryManager($galleryModel);
         $manager->setEntityManager($this->entityManager);
         $manager->setFilesystemOperator($galleryStorage);
+        $manager->setThumbGenerator($galleryThumbGenerator);
 
         try {
             $config = $manager->getConfig($galleryName);
@@ -104,7 +110,7 @@ class UploadController extends AdminBaseController
 
                 return $this->sendFail();
             }
-            $item = $gallery->uploadFile($file);
+            $item = $gallery->uploadFile($file, $position);
         } catch (InvalidArgumentException $e) {
             $this->data['message'] = $e->getMessage();
 

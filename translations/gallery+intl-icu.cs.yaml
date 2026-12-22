@@ -5,3 +5,4 @@ api:
   invalid_position: 'Neplatná pozice položky.'
   invalid_after_id: 'Neplatné ID položky (after_id).'
   optimize_running: 'Optimalizace této galerie už běží, zkuste to za chvíli.'
+  thumbs_running: 'Náhledy této galerie se už generují, zkuste to za chvíli.'

@@ -64,6 +64,8 @@ class GalleryItemRepository extends EntityRepository
     {
         $qb = $this->getGalleryQueryBuilder($gallery);
         $qb->addOrderBy('gi.sequence', SortDirection::Ascending);
+        // same sequence (items of an upload batch, older 1-based vs. renumbered 0-based sequences): upload order
+        $qb->addOrderBy('gi.id', SortDirection::Ascending);
         if ($offset) {
             $qb->setFirstResult($offset);
         }
@@ -166,6 +168,87 @@ class GalleryItemRepository extends EntityRepository
         if ($afterId !== null) {
             $qb->andWhere('gi.id > :after_id');
             $qb->setParameter('after_id', $afterId);
+        }
+
+        return $qb;
+    }
+
+    /**
+     * Images of the gallery for "Přegenerovat náhledy", ordered by id after the cursor.
+     *
+     * @return GalleryItem[]
+     */
+    public function findForThumbRegeneration(Gallery $gallery, ?int $afterId, int $limit): array
+    {
+        $qb = $this->getThumbQueryBuilder($gallery, false);
+        if ($afterId !== null) {
+            $qb->andWhere('gi.id > :after_id');
+            $qb->setParameter('after_id', $afterId);
+        }
+        $qb->orderBy('gi.id', SortDirection::Ascending);
+        $qb->setMaxResults($limit);
+
+        return $qb->getQuery()->getResult();
+    }
+
+    public function countForThumbRegeneration(Gallery $gallery, ?int $afterId = null): int
+    {
+        $qb = $this->getThumbQueryBuilder($gallery, false);
+        if ($afterId !== null) {
+            $qb->andWhere('gi.id > :after_id');
+            $qb->setParameter('after_id', $afterId);
+        }
+        $qb->select('COUNT(gi.id)');
+
+        return (int) $qb->getQuery()->getSingleScalarResult();
+    }
+
+    /**
+     * Images without a thumbnail (all images with $force), newest first, before the cursor.
+     *
+     * @return GalleryItem[]
+     */
+    public function findMissingThumbs(?Gallery $gallery, ?int $beforeId, int $limit, bool $force = false): array
+    {
+        $qb = $this->getThumbQueryBuilder($gallery, !$force);
+        if ($beforeId !== null) {
+            $qb->andWhere('gi.id < :before_id');
+            $qb->setParameter('before_id', $beforeId);
+        }
+        $qb->orderBy('gi.id', SortDirection::Descending);
+        $qb->setMaxResults($limit);
+
+        return $qb->getQuery()->getResult();
+    }
+
+    public function countMissingThumbs(?Gallery $gallery, ?int $beforeId = null, bool $force = false): int
+    {
+        $qb = $this->getThumbQueryBuilder($gallery, !$force);
+        if ($beforeId !== null) {
+            $qb->andWhere('gi.id < :before_id');
+            $qb->setParameter('before_id', $beforeId);
+        }
+        $qb->select('COUNT(gi.id)');
+
+        return (int) $qb->getQuery()->getSingleScalarResult();
+    }
+
+    private function getThumbQueryBuilder(?Gallery $gallery, bool $missingOnly): QueryBuilder
+    {
+        $qb = $this->getEntityManager()->createQueryBuilder();
+        $qb->select('gi');
+        $qb->from(GalleryItem::class, 'gi');
+        $qb->where('gi.isTemp = false');
+        $qb->andWhere('gi.path IS NOT NULL');
+        $qb->andWhere('LOWER(gi.extension) IN (:extensions)');
+        $qb->setParameter('extensions', GalleryUtils::ImageExtensions);
+
+        if ($gallery !== null) {
+            $qb->andWhere('gi.gallery = :gallery');
+            $qb->setParameter('gallery', $gallery);
+        }
+        if ($missingOnly) {
+            $qb->andWhere('gi.isThumbGenerated = false');
         }
 
         return $qb;

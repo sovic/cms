@@ -14,3 +14,5 @@ Reusable Twig components for host application templates, see [components/README.
 - [AI page assistant](ai-page-assistant.md) – Claude-powered HTML assistant in page edit
 - [AI email template assistant](ai-email-assistant.md) – subject and body of email templates
 - [Gallery optimizer](gallery-optimizer.md) – downscale and recompress gallery images (admin button, `gallery:optimize`)
+- [Gallery thumbnails](gallery-thumbs.md) – `<file>_thumb.<ext>` on upload, admin button, `gallery:generate-thumbs`;
+  upload order of multiple files

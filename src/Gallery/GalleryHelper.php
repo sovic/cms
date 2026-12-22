@@ -34,8 +34,11 @@ class GalleryHelper
         $result = [];
         foreach ($sizes as $size) {
             if ($item->getPath() !== null) {
-                // TODO variants
-                $result[$size] = $baseUrl . '/' . $item->getPath();
+                // TODO variants (big)
+                $path = $size === self::SIZE_THUMB && $item->isThumbGenerated()
+                    ? GalleryUtils::getThumbPath($item->getPath())
+                    : $item->getPath();
+                $result[$size] = $baseUrl . '/' . $path;
                 continue;
             }
             if ($size === self::SIZE_FULL) {

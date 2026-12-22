@@ -10,6 +10,9 @@ use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Question\Question;
 
+/**
+ * The command provides $galleryStorage (FilesystemOperator) and $galleryThumbGenerator (GalleryThumbGenerator).
+ */
 trait GalleryCommandTrait
 {
     private function addToGallery(
@@ -20,6 +23,7 @@ trait GalleryCommandTrait
     ): void {
         $gm = $model->getGalleryManager();
         $gm->setFilesystemOperator($this->galleryStorage);
+        $gm->setThumbGenerator($this->galleryThumbGenerator);
 
         /** @var QuestionHelper $helper */
         $helper = $this->getHelper('question');

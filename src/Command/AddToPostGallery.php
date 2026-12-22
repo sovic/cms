@@ -7,6 +7,7 @@ use League\Flysystem\FilesystemOperator;
 use Sovic\Cms\Command\Trait\GalleryCommandTrait;
 use Sovic\Cms\Command\Trait\PostCommandTrait;
 use Sovic\Cms\Entity\Post;
+use Sovic\Cms\Gallery\Thumb\GalleryThumbGenerator;
 use Sovic\Cms\Post\PostFactory;
 use Sovic\Cms\Post\PostSearchRequest;
 use Sovic\Cms\Post\PostSort;
@@ -26,7 +27,8 @@ class AddToPostGallery extends Command
     public function __construct(
         private readonly EntityManagerInterface $entityManager,
         private readonly PostFactory            $postFactory,
-        private readonly FilesystemOperator     $galleryStorage
+        private readonly FilesystemOperator     $galleryStorage,
+        private readonly GalleryThumbGenerator  $galleryThumbGenerator,
     ) {
         parent::__construct();
     }

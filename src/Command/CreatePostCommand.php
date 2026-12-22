@@ -8,6 +8,7 @@ use League\Flysystem\FilesystemOperator;
 use Random\RandomException;
 use RuntimeException;
 use Sovic\Cms\Entity\Post;
+use Sovic\Cms\Gallery\Thumb\GalleryThumbGenerator;
 use Sovic\Cms\Post\PostFactory;
 use Sovic\Common\Project\ProjectFactory;
 use Symfony\Component\Console\Attribute\AsCommand;
@@ -22,9 +23,10 @@ use Symfony\Component\Console\Question\Question;
 class CreatePostCommand extends Command
 {
     public function __construct(
-        private readonly PostFactory        $postFactory,
-        private readonly ProjectFactory     $projectFactory,
-        private readonly FilesystemOperator $galleryStorage
+        private readonly PostFactory           $postFactory,
+        private readonly ProjectFactory        $projectFactory,
+        private readonly FilesystemOperator    $galleryStorage,
+        private readonly GalleryThumbGenerator $galleryThumbGenerator,
     ) {
         parent::__construct();
     }
@@ -76,6 +78,7 @@ class CreatePostCommand extends Command
 
         $gm = $post->getGalleryManager();
         $gm->setFilesystemOperator($this->galleryStorage);
+        $gm->setThumbGenerator($this->galleryThumbGenerator);
 
         $question = new Question('Gallery items path: ', null);
         $galleryPath = $helper->ask($input, $output, $question);

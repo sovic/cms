@@ -277,6 +277,82 @@
         });
     }
 
+    // "Přegenerovat náhledy": recreates the thumbnails of all images in batches, the previews switch to the new ones
+    function initThumbs(grid) {
+        const btn = grid.querySelector('.js-gallery-thumbs');
+        if (!btn) return;
+        const label = btn.querySelector('.js-gallery-thumbs-label');
+        const defaultLabel = label.textContent;
+        let running = false;
+
+        function plural(n, one, few, many) {
+            if (n === 1) return one;
+            return n >= 2 && n <= 4 ? few : many;
+        }
+
+        // thumbnail URL = file URL with '_thumb' before the extension (GalleryUtils::getThumbPath()),
+        // reloaded with ?v= (the URL may not change and the browser would keep the cached thumbnail)
+        function updateItem(item) {
+            const img = grid.querySelector(`#gallery-item-${item.id} img.js-gallery-img`);
+            if (!img) return;
+            let src = img.getAttribute('src').replace(/([?&])v=\d+&?/, '$1').replace(/[?&]$/, '');
+            const [path, query] = src.split('?');
+            const thumbPath = /_thumb(\.[^./]+)?$/.test(path) ? path : path.replace(/(\.[^./]+)?$/, '_thumb$1');
+            src = thumbPath + (query ? '?' + query : '');
+            img.setAttribute('src', src + (src.includes('?') ? '&' : '?') + 'v=' + Date.now());
+        }
+
+        btn.addEventListener('click', async function () {
+            if (running) return;
+
+            const total = grid.querySelectorAll('img.js-gallery-img').length;
+            if (!total) {
+                toastr.info('Galerie neobsahuje žádné obrázky.');
+                return;
+            }
+            if (!confirm(`Přegenerovat náhledy ${total} ${plural(total, 'obrázku', 'obrázků', 'obrázků')}?`)) return;
+
+            running = true;
+            btn.disabled = true;
+
+            let done = 0;
+            let generated = 0;
+            let failed = 0;
+            let afterId = null;
+            try {
+                while (true) {
+                    label.textContent = `Generuji náhledy… ${done} / ${Math.max(done, total)}`;
+                    const response = await axios.post(btn.dataset.url, {after_id: afterId});
+                    if (response.data.status !== 'success') {
+                        toastr.error(response.data.data?.message || 'Generování náhledů se nezdařilo.');
+                        break;
+                    }
+
+                    const data = response.data.data;
+                    data.items.filter(item => item.status === 'generated').forEach(updateItem);
+                    done += data.items.length;
+                    generated += data.generated;
+                    failed += data.failed;
+                    afterId = data.last_id;
+
+                    if (data.items.length === 0 || data.pending === 0) {
+                        toastr.success(`Vygenerováno ${generated} ${plural(generated, 'náhled', 'náhledy', 'náhledů')}.`);
+                        break;
+                    }
+                }
+            } catch (error) {
+                toastr.error(error?.response?.data?.data?.message || 'Chyba při generování náhledů.');
+            } finally {
+                if (failed > 0) {
+                    toastr.warning(`${failed} ${plural(failed, 'náhled', 'náhledy', 'náhledů')} se nepodařilo vytvořit, podrobnosti jsou v logu.`);
+                }
+                running = false;
+                btn.disabled = false;
+                label.textContent = defaultLabel;
+            }
+        });
+    }
+
     // preview images start invisible and are revealed once loaded, a failed one keeps the placeholder;
     // load does not bubble, the capturing listener also covers items added later by upload.js
     function revealImage(img) {
@@ -301,6 +377,7 @@
             initGrid(grid);
             initSortable(grid);
             initOptimizer(grid);
+            initThumbs(grid);
         });
     }
 
