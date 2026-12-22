@@ -284,11 +284,7 @@ class EmailManager implements EmailManagerInterface
         /** @var GalleryItemRepository $repo */
         $repo = $this->em->getRepository(GalleryItem::class);
 
-        // the query left-joins items, an empty gallery returns a null row
-        return array_values(array_filter(
-            $repo->findByGallery($gallery),
-            static fn(?GalleryItem $item) => $item instanceof GalleryItem && !$item->isTemp(),
-        ));
+        return $repo->findByGallery($gallery);
     }
 
     public function log(EmailIdInterface $emailId, \Symfony\Component\Mime\Email $message, ?string $error = null): void

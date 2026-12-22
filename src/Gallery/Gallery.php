@@ -313,7 +313,6 @@ class Gallery extends AbstractEntityModel
         // 1-based like count + 1, items with the same sequence are ordered by id
         $item->setSequence(($position ?? $this->getItemsCount()) + 1);
         $item->setCreateDate(new DateTimeImmutable());
-        $item->setIsTemp(true);
         if ($isImage && $this->getCoverImage() === null) {
             $item->setIsCover(true);
         }
@@ -342,7 +341,6 @@ class Gallery extends AbstractEntityModel
         }
 
         $item->setPath($fileSystemPath);
-        $item->setIsTemp(false);
         $em->persist($item);
         $em->flush();
 
