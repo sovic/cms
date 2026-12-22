@@ -285,3 +285,29 @@ html[data-bs-theme='dark'] .text-black {
 .card-header-heading {
     padding-top: 1px;
 }
+
+/* help guide summary: columns follow the width of the container (help column, drawer), not of the window;
+   one row when there is room, two per row when narrow, one per row on a phone */
+.guide-summary {
+    container-type: inline-size;
+}
+
+.guide-summary-grid {
+    display: grid;
+    gap: 1rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@container (min-width: 900px) {
+    .guide-summary-grid {
+        grid-template-columns: none;
+        grid-auto-flow: column;
+        grid-auto-columns: minmax(0, 1fr);
+    }
+}
+
+@container (max-width: 399px) {
+    .guide-summary-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}

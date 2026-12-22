@@ -12,7 +12,7 @@ advanced, the texts are in Czech.
 | `@CmsBundle/admin/help/drawer.html.twig`          | one guide in a drawer on the right, opened by a button      |
 
 No CSS or JS to include: timeline, notice and badge styles are part of the admin theme (`style.bundle.css`), Keen icons
-of `plugins.bundle.css`, both loaded by the admin layout.
+of `plugins.bundle.css`, the summary grid of `custom.css`, all loaded by the admin layout.
 
 ## Help page items
 
@@ -78,6 +78,10 @@ A guide for visitors describes only what they fill in and see, never the admin s
 | Parameter | Type  | Description                                                                 |
 |-----------|-------|-----------------------------------------------------------------------------|
 | `items`   | array | `{icon, label, value}`; `icon` = icon class, `value` = HTML. 3–4 items fit a row. |
+
+The columns follow the width of the container, not of the window (CSS container query, `.guide-summary` in
+`css/custom.css`): all items in one row from 900 px, two per row below, one per row under 400 px. The same guide fits
+the help page and the drawer.
 
 ### `guide.part_title(title, description = null)`
 

@@ -12,20 +12,21 @@
     @param items list of {icon: string (icon class, e.g. 'ki-outline ki-geolocation'), label: string, value: string (HTML)}
 #}
 {% macro summary(items) %}
-    <div class="row g-4 mb-8">
-        {% for item in items %}
-            <div class="col-12 col-md-6 col-xl">
+    {# columns by the container width, see .guide-summary in css/custom.css #}
+    <div class="guide-summary mb-8">
+        <div class="guide-summary-grid">
+            {% for item in items %}
                 <div class="d-flex align-items-center h-100 border border-dashed border-gray-300 rounded px-5 py-4">
                     {% if item.icon is defined and item.icon %}
-                        <i class="{{ item.icon }} fs-2x text-primary me-4"></i>
+                        <i class="{{ item.icon }} fs-2x text-primary me-4 flex-shrink-0"></i>
                     {% endif %}
-                    <div>
+                    <div class="min-w-0">
                         <div class="fs-7 text-muted fw-semibold">{{ item.label }}</div>
-                        <div class="fs-6 fw-bold text-gray-800">{{ item.value|raw }}</div>
+                        <div class="fs-6 fw-bold text-gray-800 text-break">{{ item.value|raw }}</div>
                     </div>
                 </div>
-            </div>
-        {% endfor %}
+            {% endfor %}
+        </div>
     </div>
 {% endmacro %}
 
