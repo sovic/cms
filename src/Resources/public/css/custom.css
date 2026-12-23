@@ -311,3 +311,33 @@ html[data-bs-theme='dark'] .text-black {
         grid-template-columns: minmax(0, 1fr);
     }
 }
+
+/* icon + text buttons: the theme aligns `.btn > i` with vertical-align: middle, which leaves the icon below the text;
+   a flex button centers it vertically (like the theme's .btn-flex), see docs/admin-buttons.md;
+   display utilities (d-none, d-block, ...) are !important and still win */
+.btn:has(> i):not(.btn-icon) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.btn.text-start:has(> i):not(.btn-icon) {
+    justify-content: flex-start;
+}
+
+.btn.text-end:has(> i):not(.btn-icon) {
+    justify-content: flex-end;
+}
+
+/* btn-sm: the label looks 1px high next to the icon, move the content 1px down and the icon back up, so only
+   the text moves; borderless buttons only, the :not() list mirrors the theme's btn-sm padding rule (and outweighs
+   it); not with padding utilities (py-*, pt-*, pb-*: !important, the icon alone would move) */
+.btn.btn-sm:has(> i):not(.btn-icon):not(.btn-outline):not(.btn-dashed):not(.btn-bordered):not(.border-hover):not(.border-active):not(.btn-flush):not(.btn-hover-outline):not([class*="py-"]):not([class*="pt-"]):not([class*="pb-"]) {
+    padding-top: calc(0.55rem + 2px);
+    padding-bottom: 0.55rem;
+}
+
+.btn.btn-sm:has(> i):not(.btn-icon):not(.btn-outline):not(.btn-dashed):not(.btn-bordered):not(.border-hover):not(.border-active):not(.btn-flush):not(.btn-hover-outline):not([class*="py-"]):not([class*="pt-"]):not([class*="pb-"]) > i {
+    position: relative;
+    top: -1px;
+}

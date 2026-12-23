@@ -9,6 +9,10 @@ Reusable Twig components for host application templates, see [components/README.
 - [Geography maps](components/geography/README.md) – CZ regions and districts SVG maps
 - [Help guide](components/help-guide/README.md) – step-by-step user guides (návody) in the admin help
 
+## Admin styling
+
+- [Buttons with an icon](admin-buttons.md) – `.btn` with an `<i>` icon is a flex container, the icon lines up with the text
+
 ## Features
 
 - [AI page assistant](ai-page-assistant.md) – Claude-powered HTML assistant in page edit
