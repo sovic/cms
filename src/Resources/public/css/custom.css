@@ -281,8 +281,11 @@ html[data-bs-theme='dark'] .text-black {
     border-bottom: 1px dashed var(--bs-border-dashed-color) !important;
 }
 
-/* heading font sits high in its line box, keep the title visually centered */
+/* heading font sits high in its line box, keep the title visually centered; top moves only the title, the header
+   height and the toolbar stay */
 .card-header-heading {
+    position: relative;
+    top: 2px;
     padding-top: 1px;
 }
 
