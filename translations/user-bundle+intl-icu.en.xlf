@@ -56,6 +56,34 @@
         <source>user.sign_up.rate_limit_exceeded</source>
         <target>Too many sign ups from your address, please try again later.</target>
       </trans-unit>
+      <trans-unit id="user.sign_up.account_exists_email.subject">
+        <source>user.sign_up.account_exists_email.subject</source>
+        <target>Sign up with your e-mail</target>
+      </trans-unit>
+      <trans-unit id="user.sign_up.account_exists_email.heading">
+        <source>user.sign_up.account_exists_email.heading</source>
+        <target>You already have an account</target>
+      </trans-unit>
+      <trans-unit id="user.sign_up.account_exists_email.text">
+        <source>user.sign_up.account_exists_email.text</source>
+        <target>Someone, probably you, just tried to sign up with this e-mail address. An account with it already exists, just sign in.</target>
+      </trans-unit>
+      <trans-unit id="user.sign_up.account_exists_email.sign_in_button">
+        <source>user.sign_up.account_exists_email.sign_in_button</source>
+        <target>Sign in</target>
+      </trans-unit>
+      <trans-unit id="user.sign_up.account_exists_email.forgot_password">
+        <source>user.sign_up.account_exists_email.forgot_password</source>
+        <target>Forgot your password?</target>
+      </trans-unit>
+      <trans-unit id="user.sign_up.account_exists_email.forgot_password_link">
+        <source>user.sign_up.account_exists_email.forgot_password_link</source>
+        <target>Set a new one.</target>
+      </trans-unit>
+      <trans-unit id="user.sign_up.account_exists_email.ignore">
+        <source>user.sign_up.account_exists_email.ignore</source>
+        <target>If it was not you, ignore this e-mail, nothing happened to your account.</target>
+      </trans-unit>
       <trans-unit id="user.sign_up.email.heading">
         <source>user.sign_up.email.heading</source>
         <target>Vítejte!</target>
@@ -90,7 +118,7 @@
       </trans-unit>
       <trans-unit id="user.sign_up.success_email_verification">
         <source>user.sign_up.success_email_verification</source>
-        <target>Účet byl úspěšně vytvořen. Je vyžadováno potvrzení e-mailu, zkontrolujte prosím svůj e-mailový účet.</target>
+        <target>Please check your e-mail, we have sent you instructions to complete the sign up.</target>
       </trans-unit>
       <trans-unit id="user.verify_email.success_requires_activation">
         <source>user.verify_email.success_requires_activation</source>
@@ -111,6 +139,14 @@
       <trans-unit id="user.sign_in.heading">
         <source>user.sign_in.heading</source>
         <target>Přihlásit se</target>
+      </trans-unit>
+      <trans-unit id="user.sign_in.email_not_verified">
+        <source>user.sign_in.email_not_verified</source>
+        <target>Please confirm your e-mail first, using the link from the sign up e-mail.</target>
+      </trans-unit>
+      <trans-unit id="user.sign_in.account_not_active">
+        <source>user.sign_in.account_not_active</source>
+        <target>The account is not active yet.</target>
       </trans-unit>
       <trans-unit id="user.sign_in.subtitle">
         <source>user.sign_in.subtitle</source>
@@ -170,7 +206,7 @@
       </trans-unit>
       <trans-unit id="user.forgot_password.success">
         <source>user.forgot_password.success</source>
-        <target>Ověřovací e-mail odeslán</target>
+        <target>If an account with this e-mail exists, we have sent it a link to reset the password.</target>
       </trans-unit>
       <trans-unit id="user.forgot_password.rate_limit_exceeded">
         <source>user.forgot_password.rate_limit_exceeded</source>

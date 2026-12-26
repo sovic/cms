@@ -40,6 +40,13 @@ class SovicCmsExtension extends Extension implements PrependExtensionInterface
             'limit' => 10,
             'interval' => '1 hour',
         ],
+        // sign up with an e-mail that has an account (sends a notice to the owner), per lowercased e-mail;
+        // a rejected limit only skips the notice, the response is the same
+        'user_sign_up_email' => [
+            'policy' => 'sliding_window',
+            'limit' => 3,
+            'interval' => '1 hour',
+        ],
         // forgot password (sends an e-mail), per client IP
         'user_forgot_password' => [
             'policy' => 'sliding_window',

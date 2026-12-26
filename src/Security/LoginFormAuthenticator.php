@@ -10,11 +10,12 @@ use JetBrains\PhpStorm\ArrayShape;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\PasswordHasher\Hasher\PasswordHasherFactoryInterface;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
-use Symfony\Component\Security\Core\Exception\CustomUserMessageAuthenticationException;
+use Symfony\Component\Security\Core\Exception\BadCredentialsException;
 use Symfony\Component\Security\Core\Exception\InvalidCsrfTokenException;
 use Symfony\Component\Security\Core\Exception\TooManyLoginAttemptsAuthenticationException;
 use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
@@ -27,27 +28,26 @@ use Symfony\Component\Security\Http\Authenticator\Passport\Credentials\PasswordC
 use Symfony\Component\Security\Http\Authenticator\Passport\Passport;
 use Symfony\Component\Security\Http\SecurityRequestAttributes;
 use Symfony\Component\Security\Http\Util\TargetPathTrait;
-use Symfony\Contracts\Translation\TranslatorInterface;
 use Sovic\Cms\Repository\UserRepository;
 
 class LoginFormAuthenticator extends AbstractLoginFormAuthenticator
 {
     use TargetPathTrait;
 
-    public const LoginRoute = 'user:sign-in';
+    public const string LoginRoute = 'user:sign-in';
 
     /** @var UserRepository $repo */
     private EntityRepository $userRepository;
 
     public function __construct(
-        private readonly CsrfTokenManagerInterface   $csrfTokenManager,
-        private readonly EntityManagerInterface      $entityManager,
-        private readonly TranslatorInterface         $translator,
-        private readonly UrlGeneratorInterface       $urlGenerator,
-        private readonly UserPasswordHasherInterface $passwordHasher,
+        private readonly CsrfTokenManagerInterface      $csrfTokenManager,
+        private readonly EntityManagerInterface         $entityManager,
+        private readonly PasswordHasherFactoryInterface $passwordHasherFactory,
+        private readonly UrlGeneratorInterface          $urlGenerator,
+        private readonly UserPasswordHasherInterface    $passwordHasher,
         // limiters declared by the bundle (SovicCmsExtension::UserRateLimiters), see docs/user.md
-        private readonly RateLimiterFactoryInterface $userSignInLimiter,
-        private readonly RateLimiterFactoryInterface $userSignInIpLimiter,
+        private readonly RateLimiterFactoryInterface    $userSignInLimiter,
+        private readonly RateLimiterFactoryInterface    $userSignInIpLimiter,
     ) {
         /** @var UserRepository $repo */
         $repo = $entityManager->getRepository(User::class);
@@ -106,14 +106,16 @@ class LoginFormAuthenticator extends AbstractLoginFormAuthenticator
         }
 
         return new Passport(
-            new UserBadge($credentials['email'], function ($userIdentifier) {
+            new UserBadge($credentials['email'], function ($userIdentifier) use ($credentials) {
                 $user = $this->userRepository->findOneBy(['email' => $userIdentifier]);
-                if (!$user || $user->getDeletedAt() !== null || !$user->isEnabled()) {
-                    throw new CustomUserMessageAuthenticationException(
-                        $this->translator->trans('user.sign_up.invalid_email', [], 'user-bundle')
-                    );
+                if (!$user || $user->getDeletedAt() !== null) {
+                    // same message and about the same time as a wrong password, the e-mail is not revealed
+                    $this->hashDummyPassword($credentials['password']);
+
+                    throw new BadCredentialsException();
                 }
 
+                // a disabled account is rejected after the password check, see SignInAccountStatusListener
                 return $user;
             }),
             $passwordCredentials,
@@ -175,5 +177,15 @@ class LoginFormAuthenticator extends AbstractLoginFormAuthenticator
         $email = is_string($email) ? mb_strtolower(trim($email)) : '';
 
         return sha1($request->getClientIp() . '-' . $email);
+    }
+
+    /**
+     * Hashes the password when no user was found, so the response takes about as long as a password check.
+     */
+    private function hashDummyPassword(mixed $password): void
+    {
+        if (is_string($password) && $password !== '') {
+            $this->passwordHasherFactory->getPasswordHasher(User::class)->hash($password);
+        }
     }
 }

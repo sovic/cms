@@ -20,6 +20,7 @@ final class SovicCmsExtensionTest extends TestCase
                 'user_sign_in',
                 'user_sign_in_ip',
                 'user_sign_up',
+                'user_sign_up_email',
                 'user_forgot_password',
                 'user_forgot_password_email',
             ],

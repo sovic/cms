@@ -30,6 +30,9 @@ return static function (ContainerConfigurator $container): void {
             '../../Form/FormTheme.php',
         ]);
 
+    // sign in: disabled accounts are rejected after the password check (the authenticator itself is loaded by the app)
+    $services->set(\Sovic\Cms\Security\SignInAccountStatusListener::class);
+
     // email, the app may override the aliases (own manager / theme with options);
     // Sovic\Cms\Email\EmailSettingsInterface (email list) is always provided by the app
     $services->set(\Sovic\Cms\Email\EmailManager::class);

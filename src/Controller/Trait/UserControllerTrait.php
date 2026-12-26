@@ -7,6 +7,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Egulias\EmailValidator\EmailValidator;
 use Egulias\EmailValidator\Validation\RFCValidation;
 use LogicException;
+use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 use Sovic\Common\Controller\Trait\RateLimitTrait;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -45,6 +46,7 @@ trait UserControllerTrait
         Environment                 $twig,
         MailerInterface             $mailer,
         RateLimiterFactoryInterface $userSignUpLimiter,
+        RateLimiterFactoryInterface $userSignUpEmailLimiter,
         Request                     $request,
         UserFactoryInterface        $userFactory,
         UserPasswordHasherInterface $passwordHasher,
@@ -84,10 +86,19 @@ trait UserControllerTrait
             return $this->render($template);
         }
 
-        if ($userFactory->loadByEmail($email)) {
-            $this->addFlash('error', $t->trans('user.sign_up.email_exists', [], 'user-bundle'));
+        $existingUser = $userFactory->loadByEmail($email);
+        if ($existingUser) {
+            // the same response as a new sign up, the e-mail is not revealed; the owner gets a notice instead
+            // (limited per e-mail, a rejected limit only skips the notice), deleted accounts get nothing
+            $limit = $this->consumeRateLimit($userSignUpEmailLimiter, mb_strtolower(trim($email)));
+            if ($limit->isAccepted() && $existingUser->entity->getDeletedAt() === null) {
+                $this->sendAccountExistsEmail($existingUser->entity->getEmail(), $mailer, $twig, $t);
+            }
+            // about the same time as a new sign up, which hashes the password
+            $passwordHasher->hashPassword(new User(), (string) $data['password']);
+            $this->addFlash('success', $t->trans($this->getSignUpSuccessMessage(), [], 'user-bundle'));
 
-            return $this->render($template);
+            return $this->redirectToRoute('user:sign-up');
         }
 
         $user = new User();
@@ -114,20 +125,55 @@ trait UserControllerTrait
         $email = $user->getRegistrationEmail($template);
         $mailer->send($email);
 
-        if ($emailVerificationEnabled) {
-            $msg = 'user.sign_up.success_email_verification';
-        } else {
+        if (!$emailVerificationEnabled) {
             $user->setEmailVerified();
-            if ($this->requiresActivation) {
-                $msg = 'user.sign_up.success_requires_activation';
-            } else {
+            if (!$this->requiresActivation) {
                 $user->setEnabled(true);
-                $msg = 'user.sign_up.success';
             }
         }
-        $this->addFlash('success', $t->trans($msg, [], 'user-bundle'));
+        $this->addFlash('success', $t->trans($this->getSignUpSuccessMessage(), [], 'user-bundle'));
 
         return $this->redirectToRoute('user:sign-up');
+    }
+
+    /**
+     * Translation key of the sign up success flash, shown also when the e-mail already has an account.
+     */
+    private function getSignUpSuccessMessage(): string
+    {
+        if ($this->emailVerificationEnabled) {
+            return 'user.sign_up.success_email_verification';
+        }
+
+        return $this->requiresActivation ? 'user.sign_up.success_requires_activation' : 'user.sign_up.success';
+    }
+
+    /**
+     * Tells the owner of an existing account that someone tried to sign up with their e-mail.
+     *
+     * @throws TransportExceptionInterface
+     */
+    private function sendAccountExistsEmail(
+        string              $email,
+        MailerInterface     $mailer,
+        Environment         $twig,
+        TranslatorInterface $t,
+    ): void {
+        $template = 'emails/sign-up-account-exists.html.twig';
+        if (!$twig->getLoader()->exists($template)) {
+            $template = '@CmsBundle/user/emails/sign-up-account-exists.html.twig';
+        }
+
+        $subject = $t->trans('user.sign_up.account_exists_email.subject', [], 'user-bundle');
+        $message = new TemplatedEmail();
+        $message->addTo($email);
+        $message->subject($subject);
+        $message->htmlTemplate($template);
+        $message->context([
+            'recipients' => [$email],
+            'subject' => $subject,
+        ]);
+        $mailer->send($message);
     }
 
     #[Route('/user/verify-email/{code}', name: 'user:verify-email', requirements: ['code' => '[A-Za-z0-9]{32}'])]
@@ -262,8 +308,9 @@ trait UserControllerTrait
                 return $this->render($template);
             }
 
+            // the same message whether the e-mail has an account or not, the e-mail is not revealed
             $user = $userFactory->loadByEmail($data['email']);
-            if ($user) {
+            if ($user && $user->entity->getDeletedAt() === null) {
                 $salt = $request->server->get('APP_SECRET');
                 $user->setForgotPasswordCode($salt);
 
@@ -273,12 +320,10 @@ trait UserControllerTrait
                 }
                 $email = $user->getForgotPasswordEmail($template);
                 $mailer->send($email);
-
-                $this->addFlash('success', $t->trans('user.forgot_password.success', [], 'user-bundle'));
-
-                return $this->redirectToRoute('user:forgot-password');
             }
-            $this->assign('form_error', $t->trans('user.forgot_password.invalid_email', [], 'user-bundle'));
+            $this->addFlash('success', $t->trans('user.forgot_password.success', [], 'user-bundle'));
+
+            return $this->redirectToRoute('user:forgot-password');
         }
         $this->assign('forgot_password_form', $form->createView());
 

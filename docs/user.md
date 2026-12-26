@@ -43,6 +43,7 @@ package). The bundle declares the limiters (`SovicCmsExtension::UserRateLimiters
 | `user_sign_in`               | `LoginFormAuthenticator`      | client IP + e-mail      | 5 / 15 minutes |
 | `user_sign_in_ip`            | `LoginFormAuthenticator`      | client IP               | 50 / 1 hour    |
 | `user_sign_up`               | `UserControllerTrait::signup()` | client IP             | 10 / 1 hour    |
+| `user_sign_up_email`         | `UserControllerTrait::signup()` | e-mail with an account (notice e-mail only) | 3 / 1 hour |
 | `user_forgot_password`       | `UserControllerTrait::forgotPassword()` | client IP     | 10 / 1 hour    |
 | `user_forgot_password_email` | `UserControllerTrait::forgotPassword()` | e-mail (also unknown ones) | 3 / 1 hour |
 
@@ -75,6 +76,34 @@ framework:
   `RateLimiterFactoryInterface $userSignUpLimiter` and use `Sovic\Common\Controller\Trait\RateLimitTrait` (already
   included by `UserControllerTrait`). An app with its own authenticator instead of `LoginFormAuthenticator` uses
   `login_throttling` on its firewall.
+
+## User enumeration
+
+The public pages do not reveal whether an e-mail has an account:
+
+| Page            | Unknown e-mail                                    | E-mail with an account                                      |
+|-----------------|---------------------------------------------------|-------------------------------------------------------------|
+| Sign in         | *Neplatný e-mail nebo heslo.*                     | wrong password: the same message                            |
+| Sign up         | account created, success flash                    | the same flash, the owner gets `emails/sign-up-account-exists.html.twig` (sign in + forgot password links) |
+| Forgot password | `user.forgot_password.success`, no e-mail         | the same flash, the reset e-mail                            |
+
+- Sign in: `LoginFormAuthenticator` fails an unknown or deleted e-mail with `BadCredentialsException` (`Invalid
+  credentials.`, translated in `translations/security.*.yaml`) and hashes the password anyway, so the response takes
+  about as long as a wrong password. A disabled account is rejected only after a correct password, by
+  `Security\SignInAccountStatusListener` (`user.sign_in.email_not_verified` / `user.sign_in.account_not_active`).
+- Sign up: the success flash is the same for both cases (`getSignUpSuccessMessage()`). The notice e-mail is limited by
+  `user_sign_up_email`, a rejected limit only skips it. Deleted accounts get no e-mail. Only with e-mail verification
+  (`$emailVerificationEnabled`, the default) is sign up indistinguishable: without it a new account can sign in right
+  away, an existing one cannot with the new password.
+- Forgot password: the same flash for every e-mail, deleted accounts get no e-mail.
+- Templates: the app overrides the notice e-mail with `templates/emails/sign-up-account-exists.html.twig`. Sign in
+  and new password pages show `form_error` (`{% if form_error|default(null) %}`), an app template must render it too.
+- Timing: sending an e-mail takes time (SMTP), so a page that sends one answers more slowly than one that does not
+  (forgot password with an unknown e-mail). Send e-mails asynchronously (Messenger, `Symfony\Component\Mailer\Messenger\SendEmailMessage`
+  routed to an async transport) to remove the difference.
+- An app controller that overrides `signup()` / `forgotPassword()` must keep the same behavior.
+- The `user.sign_up.email_exists` and `user.forgot_password.invalid_email` keys are no longer used by the bundle, they
+  stay for app templates.
 
 ## App configuration
 

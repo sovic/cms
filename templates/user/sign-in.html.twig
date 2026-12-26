@@ -13,6 +13,11 @@
                     <p class="mb-6 text-body-secondary">
                         {{ 'user.sign_in.subtitle'|trans({}, 'user-bundle')|raw }}
                     </p>
+                    {% if form_error|default(null) %}
+                        <div class="alert alert-danger">
+                            {{ form_error }}
+                        </div>
+                    {% endif %}
                     <div class="mb-6">
                         {{ form(sign_in_form) }}
                     </div>

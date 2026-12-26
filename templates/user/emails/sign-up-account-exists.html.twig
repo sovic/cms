@@ -1,0 +1,21 @@
+{# Sent instead of the sign up e-mail when someone signs up with an e-mail that already has an account, see docs/user.md. #}
+{% extends '@CmsBundle/user/emails/layout.html.twig' %}
+
+{% block content %}
+    <h1>{{ 'user.sign_up.account_exists_email.heading'|trans({}, 'user-bundle') }}</h1>
+    <p style="{{ text_style }}">
+        {{ 'user.sign_up.account_exists_email.text'|trans({}, 'user-bundle') }}
+    </p>
+    {% set url = url('user:sign-in') %}
+    {% set text = 'user.sign_up.account_exists_email.sign_in_button'|trans({}, 'user-bundle') %}
+    {% include '@CmsBundle/user/emails/include/button.html.twig' with {'url': url, 'text': text} %}
+    <p style="{{ text_style }}">
+        {{ 'user.sign_up.account_exists_email.forgot_password'|trans({}, 'user-bundle') }}
+        <a href="{{ url('user:forgot-password') }}" style="{{ link_style }}">
+            {{- 'user.sign_up.account_exists_email.forgot_password_link'|trans({}, 'user-bundle') -}}
+        </a>
+    </p>
+    <p style="{{ text_style }}">
+        {{ 'user.sign_up.account_exists_email.ignore'|trans({}, 'user-bundle') }}
+    </p>
+{% endblock %}
