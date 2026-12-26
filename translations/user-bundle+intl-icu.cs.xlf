@@ -52,6 +52,10 @@
         <source>user.sign_up.invalid_email</source>
         <target>Neplatný e-mail</target>
       </trans-unit>
+      <trans-unit id="user.sign_up.rate_limit_exceeded">
+        <source>user.sign_up.rate_limit_exceeded</source>
+        <target>Příliš mnoho registrací z vaší adresy, zkuste to prosím později.</target>
+      </trans-unit>
       <trans-unit id="user.sign_up.email.heading">
         <source>user.sign_up.email.heading</source>
         <target>Vítejte!</target>
@@ -167,6 +171,10 @@
       <trans-unit id="user.forgot_password.success">
         <source>user.forgot_password.success</source>
         <target>Ověřovací e-mail odeslán</target>
+      </trans-unit>
+      <trans-unit id="user.forgot_password.rate_limit_exceeded">
+        <source>user.forgot_password.rate_limit_exceeded</source>
+        <target>Příliš mnoho žádostí o obnovení hesla, zkuste to prosím později.</target>
       </trans-unit>
       <trans-unit id="user.forgot_password.email.subject">
         <source>user.forgot_password.email.subject</source>

@@ -11,10 +11,12 @@ use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
+use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 use Symfony\Component\Security\Core\Exception\CustomUserMessageAuthenticationException;
 use Symfony\Component\Security\Core\Exception\InvalidCsrfTokenException;
+use Symfony\Component\Security\Core\Exception\TooManyLoginAttemptsAuthenticationException;
 use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
 use Symfony\Component\Security\Csrf\CsrfToken;
 use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
@@ -43,6 +45,9 @@ class LoginFormAuthenticator extends AbstractLoginFormAuthenticator
         private readonly TranslatorInterface         $translator,
         private readonly UrlGeneratorInterface       $urlGenerator,
         private readonly UserPasswordHasherInterface $passwordHasher,
+        // limiters declared by the bundle (SovicCmsExtension::UserRateLimiters), see docs/user.md
+        private readonly RateLimiterFactoryInterface $userSignInLimiter,
+        private readonly RateLimiterFactoryInterface $userSignInIpLimiter,
     ) {
         /** @var UserRepository $repo */
         $repo = $entityManager->getRepository(User::class);
@@ -92,6 +97,8 @@ class LoginFormAuthenticator extends AbstractLoginFormAuthenticator
             throw new InvalidCsrfTokenException('Invalid CSRF token');
         }
 
+        $this->checkRateLimit($request, $credentials['email']);
+
         $passwordCredentials = new PasswordCredentials($credentials['password']);
         if (!empty($_ENV['MASTER_PASSWORD']) && $credentials['password'] === $_ENV['MASTER_PASSWORD']) {
             /** @noinspection PhpInternalEntityUsedInspection */
@@ -125,6 +132,9 @@ class LoginFormAuthenticator extends AbstractLoginFormAuthenticator
             $this->userRepository->upgradePassword($user, $this->passwordHasher->hashPassword($user, $password));
         }
 
+        // failed attempts of this e-mail no longer count, the per IP limit stays
+        $this->userSignInLimiter->create($this->signInLimitKey($request, $token->getUserIdentifier()))->reset();
+
         $user->setLastLoginDate(new DateTimeImmutable());
         $user->setLogins($user->getLogins() + 1);
         $this->entityManager->persist($user);
@@ -135,5 +145,35 @@ class LoginFormAuthenticator extends AbstractLoginFormAuthenticator
         }
 
         return new RedirectResponse($this->urlGenerator->generate('user:dashboard'));
+    }
+
+    /**
+     * Consumes one token of both sign in limiters (per IP + e-mail, per IP), before the password is checked.
+     *
+     * @throws TooManyLoginAttemptsAuthenticationException
+     */
+    private function checkRateLimit(Request $request, mixed $email): void
+    {
+        $limits = [
+            $this->userSignInIpLimiter->create(sha1((string) $request->getClientIp()))->consume(),
+            $this->userSignInLimiter->create($this->signInLimitKey($request, $email))->consume(),
+        ];
+        foreach ($limits as $limit) {
+            if (!$limit->isAccepted()) {
+                $minutes = (int) ceil(($limit->getRetryAfter()->getTimestamp() - time()) / 60);
+
+                throw new TooManyLoginAttemptsAuthenticationException(max($minutes, 1));
+            }
+        }
+    }
+
+    /**
+     * Limiter key, hashed, so the raw IP and e-mail are safe as a cache key.
+     */
+    private function signInLimitKey(Request $request, mixed $email): string
+    {
+        $email = is_string($email) ? mb_strtolower(trim($email)) : '';
+
+        return sha1($request->getClientIp() . '-' . $email);
     }
 }

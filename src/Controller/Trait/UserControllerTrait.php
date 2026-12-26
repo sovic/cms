@@ -7,11 +7,13 @@ use Doctrine\ORM\EntityManagerInterface;
 use Egulias\EmailValidator\EmailValidator;
 use Egulias\EmailValidator\Validation\RFCValidation;
 use LogicException;
+use Sovic\Common\Controller\Trait\RateLimitTrait;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 use Symfony\Component\Mailer\MailerInterface;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
+use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Authentication\AuthenticationUtils;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -23,8 +25,14 @@ use Sovic\Cms\Form\User\SignInType;
 use Sovic\Cms\Form\User\SignUpType;
 use Sovic\Cms\User\UserFactoryInterface;
 
+/**
+ * Sign up and forgot password are rate limited by the limiters the bundle declares (SovicCmsExtension::UserRateLimiters),
+ * sign in by LoginFormAuthenticator, see docs/user.md.
+ */
 trait UserControllerTrait
 {
+    use RateLimitTrait;
+
     protected bool $emailVerificationEnabled = true;
     protected bool $requiresActivation = false;
 
@@ -36,6 +44,7 @@ trait UserControllerTrait
         EntityManagerInterface      $em,
         Environment                 $twig,
         MailerInterface             $mailer,
+        RateLimiterFactoryInterface $userSignUpLimiter,
         Request                     $request,
         UserFactoryInterface        $userFactory,
         UserPasswordHasherInterface $passwordHasher,
@@ -55,6 +64,14 @@ trait UserControllerTrait
         $this->assign('sign_up_form', $form->createView());
 
         if (!$form->isSubmitted() || !$form->isValid()) {
+            return $this->render($template);
+        }
+
+        // only submitted forms count, before the user is created and the e-mail sent
+        $limit = $this->consumeRateLimit($userSignUpLimiter, (string) $request->getClientIp());
+        if (!$limit->isAccepted()) {
+            $this->addFlash('error', $t->trans('user.sign_up.rate_limit_exceeded', [], 'user-bundle'));
+
             return $this->render($template);
         }
 
@@ -164,7 +181,12 @@ trait UserControllerTrait
         $formError = null;
         $error = $authenticationUtils->getLastAuthenticationError();
         if ($error) {
-            $formError = $t->trans($error->getMessageKey(), $error->getMessageData(), 'security');
+            $messageData = $error->getMessageData();
+            // too many attempts: %count% selects the plural form of the message ("za %minutes% minuty")
+            if (isset($messageData['%minutes%'])) {
+                $messageData['%count%'] = $messageData['%minutes%'];
+            }
+            $formError = $t->trans($error->getMessageKey(), $messageData, 'security');
         }
 
         // last username entered by the user
@@ -205,11 +227,13 @@ trait UserControllerTrait
      */
     #[Route('/user/forgot-password', name: 'user:forgot-password')]
     public function forgotPassword(
-        Environment          $twig,
-        MailerInterface      $mailer,
-        Request              $request,
-        TranslatorInterface  $t,
-        UserFactoryInterface $userFactory
+        Environment                 $twig,
+        MailerInterface             $mailer,
+        RateLimiterFactoryInterface $userForgotPasswordLimiter,
+        RateLimiterFactoryInterface $userForgotPasswordEmailLimiter,
+        Request                     $request,
+        TranslatorInterface         $t,
+        UserFactoryInterface        $userFactory
     ): Response {
         if (null !== $this->getUser()) {
             return $this->redirectToRoute('user:dashboard');
@@ -224,6 +248,20 @@ trait UserControllerTrait
         $form->handleRequest($request);
         if ($form->isSubmitted() && $form->isValid()) {
             $data = $form->getData();
+
+            // only submitted forms count, per IP and per e-mail (also unknown ones), before the e-mail is sent
+            $limit = $this->consumeRateLimit($userForgotPasswordLimiter, (string) $request->getClientIp());
+            if ($limit->isAccepted()) {
+                $email = mb_strtolower(trim((string) $data['email']));
+                $limit = $this->consumeRateLimit($userForgotPasswordEmailLimiter, $email);
+            }
+            if (!$limit->isAccepted()) {
+                $this->addFlash('error', $t->trans('user.forgot_password.rate_limit_exceeded', [], 'user-bundle'));
+                $this->assign('forgot_password_form', $form->createView());
+
+                return $this->render($template);
+            }
+
             $user = $userFactory->loadByEmail($data['email']);
             if ($user) {
                 $salt = $request->server->get('APP_SECRET');

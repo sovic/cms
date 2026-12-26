@@ -18,6 +18,43 @@ class SovicCmsExtension extends Extension implements PrependExtensionInterface
     }
 
     /**
+     * Rate limiters of the public user pages, see docs/user.md. Prepended, so an app overrides a limiter by declaring
+     * the same name in its config/packages/rate_limiter.yaml.
+     */
+    public const array UserRateLimiters = [
+        // sign in (LoginFormAuthenticator), per client IP + lowercased e-mail, reset after a successful sign in
+        'user_sign_in' => [
+            'policy' => 'sliding_window',
+            'limit' => 5,
+            'interval' => '15 minutes',
+        ],
+        // sign in (LoginFormAuthenticator), per client IP, all e-mails together
+        'user_sign_in_ip' => [
+            'policy' => 'sliding_window',
+            'limit' => 50,
+            'interval' => '1 hour',
+        ],
+        // sign up (creates a user, sends an e-mail), per client IP
+        'user_sign_up' => [
+            'policy' => 'sliding_window',
+            'limit' => 10,
+            'interval' => '1 hour',
+        ],
+        // forgot password (sends an e-mail), per client IP
+        'user_forgot_password' => [
+            'policy' => 'sliding_window',
+            'limit' => 10,
+            'interval' => '1 hour',
+        ],
+        // forgot password (sends an e-mail), per lowercased e-mail
+        'user_forgot_password_email' => [
+            'policy' => 'sliding_window',
+            'limit' => 3,
+            'interval' => '1 hour',
+        ],
+    ];
+
+    /**
      * Bundle translations live in the package root (translations/), outside the bundle path (src/),
      * so they are not discovered automatically.
      */
@@ -29,6 +66,7 @@ class SovicCmsExtension extends Extension implements PrependExtensionInterface
                     dirname(__DIR__, 2) . '/translations',
                 ],
             ],
+            'rate_limiter' => self::UserRateLimiters,
         ]);
     }
 

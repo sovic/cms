@@ -32,6 +32,50 @@ Default templates are in `templates/user/` (`@CmsBundle/user/...`): pages, `emai
 Domain `user-bundle` (`translations/user-bundle+intl-icu.{cs,en}.xlf`), the name is kept so app templates keep
 working. The cms translations path is registered by the bundle, no app config is needed.
 
+## Rate limiting
+
+Sign in, sign up and forgot password are rate limited out of the box (`symfony/rate-limiter`, a dependency of the
+package). The bundle declares the limiters (`SovicCmsExtension::UserRateLimiters`, prepended to
+`framework.rate_limiter`), all with the `sliding_window` policy:
+
+| Limiter                      | Used by                       | Counted per             | Default        |
+|------------------------------|-------------------------------|-------------------------|----------------|
+| `user_sign_in`               | `LoginFormAuthenticator`      | client IP + e-mail      | 5 / 15 minutes |
+| `user_sign_in_ip`            | `LoginFormAuthenticator`      | client IP               | 50 / 1 hour    |
+| `user_sign_up`               | `UserControllerTrait::signup()` | client IP             | 10 / 1 hour    |
+| `user_forgot_password`       | `UserControllerTrait::forgotPassword()` | client IP     | 10 / 1 hour    |
+| `user_forgot_password_email` | `UserControllerTrait::forgotPassword()` | e-mail (also unknown ones) | 3 / 1 hour |
+
+- Sign in: both limits are checked before the password, every attempt counts. A rejected attempt fails with
+  `TooManyLoginAttemptsAuthenticationException`, shown on the sign in page as *Příliš mnoho neúspěšných pokusů o
+  přihlášení, zkuste to prosím znovu za N minut* (`security` domain). A successful sign in resets `user_sign_in` of
+  that IP + e-mail, `user_sign_in_ip` is not reset.
+- Sign up / forgot password: only submitted valid forms count, the page itself does not. A rejected request shows the
+  error flash `user.sign_up.rate_limit_exceeded` / `user.forgot_password.rate_limit_exceeded` (`user-bundle` domain).
+- E-mails are lowercased and trimmed, keys are hashed (`sha1`) before they become cache keys.
+
+Nothing is needed in the app. To change a limit, declare the limiter with the same name in the app, the app config
+wins over the prepended one:
+
+```yaml
+# config/packages/rate_limiter.yaml
+framework:
+    rate_limiter:
+        user_sign_in:
+            policy: sliding_window
+            limit: 10
+            interval: '15 minutes'
+```
+
+- The counters are stored in the `cache.rate_limiter` pool (`cache.app`, filesystem by default). An app running on
+  several servers needs a shared pool (Redis) for the limits to hold across them.
+- Behind a reverse proxy, configure `framework.trusted_proxies`, otherwise every visitor has the proxy's IP and shares
+  one limit.
+- An app controller that overrides `signup()` / `forgotPassword()` adds the limit itself: inject
+  `RateLimiterFactoryInterface $userSignUpLimiter` and use `Sovic\Common\Controller\Trait\RateLimitTrait` (already
+  included by `UserControllerTrait`). An app with its own authenticator instead of `LoginFormAuthenticator` uses
+  `login_throttling` on its firewall.
+
 ## App configuration
 
 `config/services.yaml`: the user classes are loaded with the `Sovic\Cms\` resource. Without an own factory,
