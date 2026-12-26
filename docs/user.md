@@ -7,17 +7,18 @@ user console commands. Formerly the separate `sovic/user-bundle` package, now pa
 
 | Area           | Classes                                                                                                         |
 |----------------|-----------------------------------------------------------------------------------------------------------------|
-| Entities       | `Sovic\Cms\Entity\User` (mapped superclass), `UserRole` (mapped superclass), `UserRoleRelation` (mapped superclass), `UserApiToken` (entity), `Entity\Trait\CreatorTrait` |
+| Entities       | `Sovic\Cms\Entity\User` (entity, table `user`, `UserRepository`), `UserRole` (mapped superclass), `UserRoleRelation` (mapped superclass), `UserApiToken` (entity), `UserAiSetting` (entity, AI assistant settings), `Entity\Trait\CreatorTrait` |
 | Model          | `Sovic\Cms\User\User`, `UserModelInterface`, `UserEntityInterface`, `UserFactory`, `UserFactoryInterface`, `UserResultSet`, `UserSearchRequest(Factory)`, `Exception\InvalidUserException` |
 | Roles          | `Sovic\Cms\User\UserRoleManager`, `UserRoleEntityInterface`, `UserRoleId`                                       |
-| Repositories   | `Sovic\Cms\Repository\UserRepository` (password upgrader), `UserRoleRepository`                                 |
+| Repositories   | `Sovic\Cms\Repository\UserRepository` (password upgrader), `UserRoleRepository`, `UserAiSettingRepository`      |
 | Controllers    | `Sovic\Cms\Controller\Trait\UserControllerTrait`, `UserSettingsControllerTrait`, `Sovic\Cms\Controller\UserController` |
 | Forms          | `Sovic\Cms\Form\User\*Type`, submit button class `Sovic\Cms\Form\FormTheme::UserBtnSubmitClass`                 |
 | Security       | `Sovic\Cms\Security\LoginFormAuthenticator` (route `LoginFormAuthenticator::LoginRoute` = `user:sign-in`)                        |
 | Commands       | `user:create`, `user:set-password`, `user:assign-role` (`Sovic\Cms\Command\User*Command`)                      |
 
-The app has its own `App\Entity\User` (extends `Sovic\Cms\Entity\User`), `App\User\User` model and
-`App\User\UserFactory`.
+Apps use `Sovic\Cms\Entity\User` directly, there is no app user entity: a subclass of a concrete entity would need
+Doctrine inheritance mapping. An own `App\User\User` model and `App\User\UserFactory` are optional, see App
+configuration.
 
 ## Templates
 
@@ -33,8 +34,19 @@ working. The cms translations path is registered by the bundle, no app config is
 
 ## App configuration
 
-`config/services.yaml`: the user classes are loaded with the `Sovic\Cms\` resource. The `_instanceof` block must be in
-the same file as that resource:
+`config/services.yaml`: the user classes are loaded with the `Sovic\Cms\` resource. Without an own factory,
+`Sovic\Cms\User\UserFactory` is autowired for `UserFactoryInterface` (the only implementation), this is enough:
+
+```yaml
+Sovic\Cms\:
+    resource: '../vendor/sovic/cms/src/'
+    exclude:
+        - '../vendor/sovic/cms/src/Entity/'
+        - '../vendor/sovic/cms/src/Resources/'
+```
+
+An app with its own `App\User\UserFactory` / `App\User\User` adds the alias and the `_instanceof` block. The
+`_instanceof` block must be in the same file as the resource:
 
 ```yaml
 Sovic\Cms\:
@@ -51,11 +63,19 @@ _instanceof:
     Sovic\Cms\User\UserFactoryInterface:
         tags: [ 'user.user_factory' ]
         calls:
-            - [ setEntityClass, [ 'App\Entity\User' ] ]
             - [ setModelClass, [ 'App\User\User' ] ]
 ```
 
-`UserApiToken` is a concrete entity in `src/Entity/`, so it is mapped with the other cms entities.
+`User`, `UserApiToken` and `UserAiSetting` are concrete entities in `src/Entity/`, so they are mapped with the other
+cms entities. The security provider uses the cms entity:
+
+```yaml
+providers:
+    app_user_provider:
+        entity:
+            class: Sovic\Cms\Entity\User
+            property: email
+```
 
 ## Migration from sovic/user-bundle
 
@@ -65,12 +85,19 @@ _instanceof:
    above) or at least `src/User/`, `src/Command/` and `src/Security/`. Rename `UserBundle\...` in aliases and
    `_instanceof`.
 4. `config/packages/doctrine.yaml`: remove the `vendor/sovic/user-bundle/src/Entity` mapping (the cms mapping covers
-   them), rename `resolve_target_entities` keys (`UserBundle\Entity\User` → `Sovic\Cms\Entity\User`).
-   `UserApiToken` is now mapped in every app that maps the cms entities: review the schema diff.
+   them), remove `resolve_target_entities` entries for the user entity (relations target `Sovic\Cms\Entity\User`
+   directly). `User` and `UserApiToken` are now mapped in every app that maps the cms entities: review the schema
+   diff.
+   Remove the app's `App\Entity\User` (it extended the mapped superclass) and use `Sovic\Cms\Entity\User`
+   instead: references in `src/`, `setEntityClass` in `services.yaml`, `targetEntity` of app relations. The cms entity
+   uses the table `user`; an app entity with another table name needs a rename in the migration.
 5. `config/packages/twig.yaml`: remove the `UserBundle` path, `@UserBundle/...` → `@CmsBundle/user/...` (see table).
-6. `config/packages/translation.yaml`: remove the `vendor/sovic/user-bundle/translations` path.
+6. `config/packages/translation.yaml`: remove the `vendor/sovic/user-bundle/translations` path. Do not add the cms
+   `translations/` path instead, the bundle registers it.
 7. `config/packages/security.yaml`: `UserBundle\Security\LoginFormAuthenticator` →
-   `Sovic\Cms\Security\LoginFormAuthenticator`.
+   `Sovic\Cms\Security\LoginFormAuthenticator`, the provider `entity.class` `UserBundle\Entity\User` /
+   `App\Entity\User` → `Sovic\Cms\Entity\User`, and the route names in `login_path`, `check_path`,
+   `default_target_path` and `logout.path` (see step 9).
 8. Rename the namespaces in `src/` and `templates/`:
 
 | Old                                              | New                                                      |
@@ -84,7 +111,7 @@ _instanceof:
 | `UserBundle\Controller\Trait\UserControllerTrait`| `Sovic\Cms\Controller\Trait\UserControllerTrait`         |
 | `UserBundle\Controller\Trait\SettingsControllerTrait` | `Sovic\Cms\Controller\Trait\UserSettingsControllerTrait` |
 | `UserBundle\Controller\UserController`           | `Sovic\Cms\Controller\UserController`                    |
-| `UserBundle\Controller\BaseController`           | removed, use `AbstractController` + `Sovic\Common\Controller\Trait\BaseControllerTrait` |
+| `UserBundle\Controller\BaseController`           | removed, use `AbstractController` + `Sovic\Common\Controller\Trait\BaseControllerTrait`; controllers extending `Sovic\Cms\Controller\ProjectBaseController` keep it (it already uses the trait) |
 | `UserBundle\Form\Type\{Name}`                    | `Sovic\Cms\Form\User\{Name}Type` (e.g. `SignIn` → `SignInType`) |
 | `UserBundle\Form\FormSettings::SUBMIT_CLASS`     | `Sovic\Cms\Form\FormTheme::UserBtnSubmitClass`           |
 | `UserBundle\Security\LoginFormAuthenticator`     | `Sovic\Cms\Security\LoginFormAuthenticator`              |
@@ -107,6 +134,20 @@ _instanceof:
 | `user_new_password`    | `user:new-password`    |
 | `user_logout`          | `user:logout`          |
 | `user_settings`        | `user:settings`        |
+
+10. Routes: an app that imports `vendor/sovic/cms/src/Controller` as attribute routes now also gets
+    `Sovic\Cms\Controller\UserController`, with all `/user/*` routes including the public `/user/sign-up`. An app
+    route with the same name overrides the cms one, the rest stays. When the app has its own user controller, exclude
+    the cms one:
+
+```yaml
+cms_controllers:
+    resource: '../../vendor/sovic/cms/src/Controller'
+    type: attribute
+    exclude: '../../vendor/sovic/cms/src/Controller/UserController.php'
+```
+
+Check with `php bin/console debug:router | grep /user` that only the intended routes are left.
 
 Form block prefixes (`sign_in`, `user_settings`, ...), URLs, command names, translation keys and database columns are
 unchanged.

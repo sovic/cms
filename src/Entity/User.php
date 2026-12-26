@@ -5,9 +5,10 @@ namespace Sovic\Cms\Entity;
 use DateTimeImmutable;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping\Column;
+use Doctrine\ORM\Mapping\Entity;
 use Doctrine\ORM\Mapping\GeneratedValue;
 use Doctrine\ORM\Mapping\Id;
-use Doctrine\ORM\Mapping\MappedSuperclass;
+use Doctrine\ORM\Mapping\Table;
 use Sovic\Common\Entity\Trait\CreatedAtTrait;
 use Sovic\Common\Entity\Trait\DeletedAtTrait;
 use Sovic\Common\Entity\Trait\UpdatedAtTrait;
@@ -16,9 +17,11 @@ use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
 use Symfony\Component\Validator\Constraints\Length;
 use Sovic\Cms\Entity\Trait\CreatorTrait;
+use Sovic\Cms\Repository\UserRepository;
 use Sovic\Cms\User\UserEntityInterface;
 
-#[MappedSuperclass]
+#[Table(name: 'user')]
+#[Entity(repositoryClass: UserRepository::class)]
 class User implements UserInterface, UserEntityInterface, PasswordAuthenticatedUserInterface
 {
     use CreatedAtTrait;
