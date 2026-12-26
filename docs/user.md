@@ -29,7 +29,7 @@ Default templates are in `templates/user/` (`@CmsBundle/user/...`): pages, `emai
 
 ## Translations
 
-Domain `user-bundle` (`translations/user-bundle+intl-icu.{cs,en,sk}.xlf`), the name is kept so app templates keep
+Domain `user-bundle` (`translations/user-bundle+intl-icu.{cs,en}.xlf`), the name is kept so app templates keep
 working. The cms translations path is registered by the bundle, no app config is needed.
 
 ## App configuration
