@@ -280,7 +280,7 @@ class EmailHtmlSanitizer
             if ($propertyValue === '' || !in_array($property, self::AllowedStyleProperties, true)) {
                 continue;
             }
-            // letters, digits, spaces and . , % # - ( ) only: no quotes, escapes, comments, url(...) etc.
+            // letters, digits, spaces and `.` `,` `%` `#` `-` `(` `)` only: no quotes, escapes, comments, url(...) etc.
             if (preg_match('/^[a-z0-9.,%#\s()-]+$/i', $propertyValue) !== 1) {
                 continue;
             }
