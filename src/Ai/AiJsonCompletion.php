@@ -9,7 +9,7 @@ use Sovic\Cms\Ai\Exception\MissingApiKeyException;
 use Sovic\Cms\Entity\UserAiSetting;
 use Sovic\Cms\Repository\UserAiSettingRepository;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
-use UserBundle\User\UserEntityInterface;
+use Sovic\Cms\User\UserEntityInterface;
 
 /**
  * Single request, single structured (JSON) answer, with the current user API key and model.

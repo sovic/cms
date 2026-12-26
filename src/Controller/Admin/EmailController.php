@@ -26,7 +26,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Throwable;
-use UserBundle\User\UserEntityInterface;
+use Sovic\Cms\User\UserEntityInterface;
 
 class EmailController extends AdminBaseController
 {

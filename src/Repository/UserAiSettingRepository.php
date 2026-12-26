@@ -4,7 +4,7 @@ namespace Sovic\Cms\Repository;
 
 use Doctrine\ORM\EntityRepository;
 use Sovic\Cms\Entity\UserAiSetting;
-use UserBundle\User\UserEntityInterface;
+use Sovic\Cms\User\UserEntityInterface;
 
 /**
  * @method UserAiSetting|null find($id, $lockMode = null, $lockVersion = null)

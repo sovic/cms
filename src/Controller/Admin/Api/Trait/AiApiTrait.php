@@ -14,7 +14,7 @@ use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Contracts\Service\Attribute\Required;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Throwable;
-use UserBundle\User\UserEntityInterface;
+use Sovic\Cms\User\UserEntityInterface;
 
 /**
  * JSON responses of AI assistant API endpoints, messages are translated from the 'ai' domain (api.{error}).

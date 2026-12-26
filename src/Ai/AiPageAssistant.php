@@ -17,7 +17,7 @@ use Sovic\Cms\Repository\AiConversationRepository;
 use Sovic\Cms\Repository\AiMessageRepository;
 use Sovic\Cms\Repository\UserAiSettingRepository;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
-use UserBundle\User\UserEntityInterface;
+use Sovic\Cms\User\UserEntityInterface;
 
 /**
  * Chat assistant preparing page body HTML from the website component library.

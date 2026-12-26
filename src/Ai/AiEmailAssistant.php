@@ -6,7 +6,7 @@ use Sovic\Cms\Ai\Dto\EmailContext;
 use Sovic\Cms\Ai\Dto\EmailDraft;
 use Sovic\Cms\Ai\Exception\AiResponseException;
 use Sovic\Cms\Email\EmailHtmlSanitizer;
-use UserBundle\User\UserEntityInterface;
+use Sovic\Cms\User\UserEntityInterface;
 
 /**
  * Prepares e-mail template texts and body HTML following basic e-mail guidelines.

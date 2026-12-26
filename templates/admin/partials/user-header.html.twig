@@ -9,7 +9,7 @@
                     <a class="text-reset" href="mailto:{{ user.email }}">{{ user.email }}</a>
                 </p>
                 <p>
-                    <a href="{{ path('user_logout') }}" class="btn btn-white btn-xs">
+                    <a href="{{ path('user:logout') }}" class="btn btn-white btn-xs">
                         {{ 'user.sign_out.link'|trans({}, 'user-bundle') }}
                     </a>
                 </p>

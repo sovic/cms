@@ -5,7 +5,7 @@ namespace Sovic\Cms\Controller\Admin\Trait;
 use Doctrine\ORM\EntityManagerInterface;
 use Sovic\Cms\Entity\UserAiSetting;
 use Sovic\Cms\Repository\UserAiSettingRepository;
-use UserBundle\User\UserEntityInterface;
+use Sovic\Cms\User\UserEntityInterface;
 
 trait AiControllerTrait
 {

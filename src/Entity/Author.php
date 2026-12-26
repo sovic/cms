@@ -13,7 +13,6 @@ use Doctrine\ORM\Mapping\ManyToOne;
 use Doctrine\ORM\Mapping\OneToOne;
 use Doctrine\ORM\Mapping\Table;
 use Sovic\Common\Entity\Project;
-use UserBundle\Entity\User;
 
 #[Table(name: 'author')]
 #[Index(name: 'surname', columns: ['surname'], options: ['lengths' => [191]])]

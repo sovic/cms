@@ -14,8 +14,7 @@ use Sovic\Cms\Repository\UserAiSettingRepository;
 use Sovic\Common\Entity\Trait\CreatedAtTrait;
 use Sovic\Common\Entity\Trait\IdentityColumnTrait;
 use Sovic\Common\Entity\Trait\UpdatedAtTrait;
-use UserBundle\Entity\User;
-use UserBundle\User\UserEntityInterface;
+use Sovic\Cms\User\UserEntityInterface;
 
 /**
  * Per-user AI assistant settings, the API key is stored encrypted (see ApiKeyEncryptor).

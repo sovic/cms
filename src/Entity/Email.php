@@ -11,7 +11,7 @@ use Sovic\Cms\Repository\EmailRepository;
 use Sovic\Common\Entity\Trait\CreatedAtTrait;
 use Sovic\Common\Entity\Trait\DeletedAtTrait;
 use Sovic\Common\Entity\Trait\IdentityColumnTrait;
-use UserBundle\Entity\Trait\CreatorTrait;
+use Sovic\Cms\Entity\Trait\CreatorTrait;
 
 #[Table(name: 'email')]
 #[Index(name: 'creator_user_id', columns: ['creator_user_id'])]

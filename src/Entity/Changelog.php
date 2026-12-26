@@ -9,7 +9,7 @@ use Doctrine\ORM\Mapping\Entity;
 use Doctrine\ORM\Mapping\Index;
 use Sovic\Common\Entity\Trait\CreatedAtTrait;
 use Sovic\Common\Entity\Trait\IdentityColumnTrait;
-use UserBundle\Entity\Trait\CreatorTrait;
+use Sovic\Cms\Entity\Trait\CreatorTrait;
 
 #[Index(name: 'entity_index', columns: ['entity', 'entity_id'])]
 #[Index(name: 'relation_entity_index', columns: ['relation_entity', 'relation_entity_id'])]

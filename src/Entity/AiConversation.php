@@ -12,8 +12,7 @@ use Sovic\Cms\Repository\AiConversationRepository;
 use Sovic\Common\Entity\Trait\CreatedAtTrait;
 use Sovic\Common\Entity\Trait\IdentityColumnTrait;
 use Sovic\Common\Entity\Trait\UpdatedAtTrait;
-use UserBundle\Entity\User;
-use UserBundle\User\UserEntityInterface;
+use Sovic\Cms\User\UserEntityInterface;
 
 #[Table(name: 'ai_conversation')]
 #[Index(name: 'page_id_user_id', columns: ['page_id', 'user_id'])]

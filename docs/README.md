@@ -19,5 +19,7 @@ Reusable Twig components for host application templates, see [components/README.
 - [AI email template assistant](ai-email-assistant.md) – subject and body of email templates
 - [Email attachments](email-attachments.md) – gallery files attached to emails (`EmailManager`), template attachments
 - [Gallery optimizer](gallery-optimizer.md) – downscale and recompress gallery images (admin button, `gallery:optimize`)
+- [Users](user.md) – user entities, roles, sign up / in pages, authenticator, `user:*` commands (formerly
+  `sovic/user-bundle`), migration steps for host apps
 - [Gallery thumbnails](gallery-thumbs.md) – `<file>_thumb.<ext>` on upload, admin button, `gallery:generate-thumbs`;
   upload order of multiple files

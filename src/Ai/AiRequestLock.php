@@ -5,7 +5,7 @@ namespace Sovic\Cms\Ai;
 use Psr\Cache\CacheItemPoolInterface;
 use Psr\Cache\InvalidArgumentException;
 use Sovic\Cms\Entity\Page;
-use UserBundle\User\UserEntityInterface;
+use Sovic\Cms\User\UserEntityInterface;
 
 /**
  * Marks a page + user assistant request as running, so a retry after a browser or proxy timeout

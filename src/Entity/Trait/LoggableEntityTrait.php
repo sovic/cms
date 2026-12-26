@@ -10,7 +10,7 @@ use Doctrine\ORM\Mapping\PreUpdate;
 use Sovic\Cms\Entity\Changelog;
 use Sovic\Cms\Entity\ChangelogActionId;
 use Sovic\Common\Entity\LoggableEntityInterface;
-use UserBundle\User\UserEntityInterface;
+use Sovic\Cms\User\UserEntityInterface;
 
 trait LoggableEntityTrait
 {

@@ -6,7 +6,7 @@ use Doctrine\ORM\EntityRepository;
 use SortDirection;
 use Sovic\Cms\Entity\AiConversation;
 use Sovic\Cms\Entity\Page;
-use UserBundle\User\UserEntityInterface;
+use Sovic\Cms\User\UserEntityInterface;
 
 /**
  * @method AiConversation|null find($id, $lockMode = null, $lockVersion = null)

@@ -2,7 +2,7 @@
 
 namespace Sovic\Cms\Ai;
 
-use UserBundle\User\UserEntityInterface;
+use Sovic\Cms\User\UserEntityInterface;
 
 /**
  * One-shot suggestion of SEO meta title, description and keywords from the edited content.
