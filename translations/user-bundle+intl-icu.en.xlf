@@ -6,19 +6,19 @@
     <body>
       <trans-unit id="user.sign_up.link">
         <source>user.sign_up.link</source>
-        <target>Zaregistrujte se</target>
+        <target>Sign up</target>
       </trans-unit>
       <trans-unit id="user.sign_up.heading">
         <source>user.sign_up.heading</source>
-        <target>Registrace</target>
+        <target>Sign up</target>
       </trans-unit>
       <trans-unit id="user.sign_up.subtitle">
         <source>user.sign_up.subtitle</source>
-        <target>Zabere to jen chvíli.</target>
+        <target>It only takes a moment.</target>
       </trans-unit>
       <trans-unit id="user.sign_up.sign_in_intro">
         <source>user.sign_up.sign_in_intro</source>
-        <target>Už máte účet?</target>
+        <target>Already have an account?</target>
       </trans-unit>
       <trans-unit id="user.sign_up.form.email">
         <source>user.sign_up.form.email</source>
@@ -26,31 +26,31 @@
       </trans-unit>
       <trans-unit id="user.sign_up.form.password">
         <source>user.sign_up.form.password</source>
-        <target>Heslo</target>
+        <target>Password</target>
       </trans-unit>
       <trans-unit id="user.sign_up.form.password_check">
         <source>user.sign_up.form.password_check</source>
-        <target>Potvrďte heslo</target>
+        <target>Confirm password</target>
       </trans-unit>
       <trans-unit id="user.sign_up.form.submit">
         <source>user.sign_up.form.submit</source>
-        <target>Zaregistrujte se</target>
+        <target>Sign up</target>
       </trans-unit>
       <trans-unit id="user.sign_up.form.terms">
         <source>user.sign_up.form.terms</source>
-        <target>Souhlasím s &lt;a href="{terms_url}" target="_blank"&gt;podmínkami používání&lt;/a&gt; služby</target>
+        <target>I agree to the &lt;a href="{terms_url}" target="_blank"&gt;terms of use&lt;/a&gt; of the service</target>
       </trans-unit>
       <trans-unit id="user.sign_up.email_exists">
         <source>user.sign_up.email_exists</source>
-        <target>Účet pro tento e-mail již existuje</target>
+        <target>An account with this e-mail already exists</target>
       </trans-unit>
       <trans-unit id="user.sign_up.passwords_dont_match">
         <source>user.sign_up.passwords_dont_match</source>
-        <target>Zadaná hesla se neshodují</target>
+        <target>The passwords do not match</target>
       </trans-unit>
       <trans-unit id="user.sign_up.invalid_email">
         <source>user.sign_up.invalid_email</source>
-        <target>Neplatný e-mail</target>
+        <target>Invalid e-mail</target>
       </trans-unit>
       <trans-unit id="user.sign_up.rate_limit_exceeded">
         <source>user.sign_up.rate_limit_exceeded</source>
@@ -86,35 +86,35 @@
       </trans-unit>
       <trans-unit id="user.sign_up.email.heading">
         <source>user.sign_up.email.heading</source>
-        <target>Vítejte!</target>
+        <target>Welcome!</target>
       </trans-unit>
       <trans-unit id="user.sign_up.email.text">
         <source>user.sign_up.email.text</source>
-        <target>Zaregistrovali jste se na službu</target>
+        <target>You have signed up for the service</target>
       </trans-unit>
       <trans-unit id="user.sign_up.email.button">
         <source>user.sign_up.email.button</source>
-        <target>Kliknutím potvrdíte registraci účtu</target>
+        <target>Click to confirm your account</target>
       </trans-unit>
       <trans-unit id="user.sign_up.email.expire_info">
         <source>user.sign_up.email.expire_info</source>
-        <target>(tento odkaz je platný do %expiration%)</target>
+        <target>(this link is valid until %expiration%)</target>
       </trans-unit>
       <trans-unit id="user.sign_up.email.password">
         <source>user.sign_up.email.password</source>
-        <target>Heslo k Vašemu účtu: %password%</target>
+        <target>Your account password: %password%</target>
       </trans-unit>
       <trans-unit id="user.sign_up.email.subject">
         <source>user.sign_up.email.subject</source>
-        <target>Účet vytvořen</target>
+        <target>Account created</target>
       </trans-unit>
       <trans-unit id="user.sign_up.success">
         <source>user.sign_up.success</source>
-        <target>Účet byl úspěšně vytvořen.</target>
+        <target>The account has been created.</target>
       </trans-unit>
       <trans-unit id="user.sign_up.success_requires_activation">
         <source>user.sign_up.success_requires_activation</source>
-        <target>Účet byl úspěšně vytvořen a čeká na schválení administrátorem.</target>
+        <target>The account has been created and is waiting for approval by an administrator.</target>
       </trans-unit>
       <trans-unit id="user.sign_up.success_email_verification">
         <source>user.sign_up.success_email_verification</source>
@@ -122,23 +122,23 @@
       </trans-unit>
       <trans-unit id="user.verify_email.success_requires_activation">
         <source>user.verify_email.success_requires_activation</source>
-        <target>Váš e-mail je potvrzený, účet čeká na schválení administrátorem</target>
+        <target>Your e-mail is confirmed, the account is waiting for approval by an administrator</target>
       </trans-unit>
       <trans-unit id="user.verify_email.success">
         <source>user.verify_email.success</source>
-        <target>Váš e-mail je potvrzený</target>
+        <target>Your e-mail is confirmed</target>
       </trans-unit>
       <trans-unit id="user.verify_email.invalid_code">
         <source>user.verify_email.invalid_code</source>
-        <target>Neplatný aktivační kód</target>
+        <target>Invalid activation code</target>
       </trans-unit>
       <trans-unit id="user.sign_in.link">
         <source>user.sign_in.link</source>
-        <target>Přihlaste se</target>
+        <target>Sign in</target>
       </trans-unit>
       <trans-unit id="user.sign_in.heading">
         <source>user.sign_in.heading</source>
-        <target>Přihlásit se</target>
+        <target>Sign in</target>
       </trans-unit>
       <trans-unit id="user.sign_in.email_not_verified">
         <source>user.sign_in.email_not_verified</source>
@@ -150,7 +150,7 @@
       </trans-unit>
       <trans-unit id="user.sign_in.subtitle">
         <source>user.sign_in.subtitle</source>
-        <target>Přihlaste se ke svému účtu pomocí e-mailu a hesla poskytnutého při registraci.</target>
+        <target>Sign in to your account with the e-mail and password you entered when signing up.</target>
       </trans-unit>
       <trans-unit id="user.sign_in.form.email">
         <source>user.sign_in.form.email</source>
@@ -158,51 +158,51 @@
       </trans-unit>
       <trans-unit id="user.sign_in.form.password">
         <source>user.sign_in.form.password</source>
-        <target>Heslo</target>
+        <target>Password</target>
       </trans-unit>
       <trans-unit id="user.sign_in.form.submit">
         <source>user.sign_in.form.submit</source>
-        <target>Přihlásit se</target>
+        <target>Sign in</target>
       </trans-unit>
       <trans-unit id="user.sign_in.form.remember">
         <source>user.sign_in.form.remember</source>
-        <target>Zapamatovat přihlášení</target>
+        <target>Remember me</target>
       </trans-unit>
       <trans-unit id="user.sign_in.sign_up_intro">
         <source>user.sign_in.sign_up_intro</source>
-        <target>Nemáte účet?</target>
+        <target>Don't have an account?</target>
       </trans-unit>
       <trans-unit id="user.sign_out.link">
         <source>user.sign_out.link</source>
-        <target>Odhlásit se</target>
+        <target>Sign out</target>
       </trans-unit>
       <trans-unit id="user.forgot_password.link">
         <source>user.forgot_password.link</source>
-        <target>Zapomněli jste heslo?</target>
+        <target>Forgot your password?</target>
       </trans-unit>
       <trans-unit id="user.forgot_password.heading">
         <source>user.forgot_password.heading</source>
-        <target>Zapomenuté heslo</target>
+        <target>Forgotten password</target>
       </trans-unit>
       <trans-unit id="user.forgot_password.subtitle">
         <source>user.forgot_password.subtitle</source>
-        <target>Zapomněli jste heslo? Zadejte svůj e-mail a&amp;nbsp;my vám zašleme odkaz pro nastavení nového hesla.</target>
+        <target>Forgot your password? Enter your e-mail and&amp;nbsp;we will send you a link to set a new password.</target>
       </trans-unit>
       <trans-unit id="user.forgot_password.form.email">
         <source>user.forgot_password.form.email</source>
-        <target>Registrační e-mail</target>
+        <target>Sign up e-mail</target>
       </trans-unit>
       <trans-unit id="user.forgot_password.form.submit">
         <source>user.forgot_password.form.submit</source>
-        <target>Ověřit e-mail</target>
+        <target>Send link</target>
       </trans-unit>
       <trans-unit id="user.forgot_password.invalid_code">
         <source>user.forgot_password.invalid_code</source>
-        <target>Neplatný kód pro zapomenuté heslo</target>
+        <target>Invalid password reset code</target>
       </trans-unit>
       <trans-unit id="user.forgot_password.invalid_email">
         <source>user.forgot_password.invalid_email</source>
-        <target>Neplatný e-mail</target>
+        <target>Invalid e-mail</target>
       </trans-unit>
       <trans-unit id="user.forgot_password.success">
         <source>user.forgot_password.success</source>
@@ -214,103 +214,103 @@
       </trans-unit>
       <trans-unit id="user.forgot_password.email.subject">
         <source>user.forgot_password.email.subject</source>
-        <target>Obnovení hesla</target>
+        <target>Password reset</target>
       </trans-unit>
       <trans-unit id="user.forgot_password.email.heading">
         <source>user.forgot_password.email.heading</source>
-        <target>Obnovení hesla</target>
+        <target>Password reset</target>
       </trans-unit>
       <trans-unit id="user.forgot_password.email.text">
         <source>user.forgot_password.email.text</source>
-        <target>Klikněte na následující odkaz a obnovte své heslo.</target>
+        <target>Click the following link to reset your password.</target>
       </trans-unit>
       <trans-unit id="user.forgot_password.email.button">
         <source>user.forgot_password.email.button</source>
-        <target>Kliknutím sem obnovíte heslo</target>
+        <target>Reset password</target>
       </trans-unit>
       <trans-unit id="user.new_password.heading">
         <source>user.new_password.heading</source>
-        <target>Obnovení hesla</target>
+        <target>Password reset</target>
       </trans-unit>
       <trans-unit id="user.new_password.subtitle">
         <source>user.new_password.subtitle</source>
-        <target>Zadejte nové heslo</target>
+        <target>Enter a new password</target>
       </trans-unit>
       <trans-unit id="user.new_password.success">
         <source>user.new_password.success</source>
-        <target>Úspešné obnovenie hesla</target>
+        <target>The password has been reset</target>
       </trans-unit>
       <trans-unit id="user.new_password.form.password">
         <source>user.new_password.form.password</source>
-        <target>Heslo</target>
+        <target>Password</target>
       </trans-unit>
       <trans-unit id="user.new_password.form.password_check">
         <source>user.new_password.form.password_check</source>
-        <target>Potvrďte heslo</target>
+        <target>Confirm password</target>
       </trans-unit>
       <trans-unit id="user.new_password.form.submit">
         <source>user.new_password.form.submit</source>
-        <target>Obnovit heslo</target>
+        <target>Reset password</target>
       </trans-unit>
       <trans-unit id="user.dashboard.heading">
         <source>user.dashboard.heading</source>
-        <target>Přehled vašeho profilu</target>
+        <target>Your profile overview</target>
       </trans-unit>
       <trans-unit id="user.settings.link">
         <source>user.settings.link</source>
-        <target>Nastavení profilu</target>
+        <target>Profile settings</target>
       </trans-unit>
       <trans-unit id="user.settings.heading">
         <source>user.settings.heading</source>
-        <target>Nastavení profilu</target>
+        <target>Profile settings</target>
       </trans-unit>
       <trans-unit id="user.settings.success">
         <source>user.settings.success</source>
-        <target>Nastavení uloženo</target>
+        <target>Settings saved</target>
       </trans-unit>
       <trans-unit id="user.settings.new_password_heading">
         <source>user.settings.new_password_heading</source>
-        <target>Nastavení nového hesla</target>
+        <target>Set a new password</target>
       </trans-unit>
       <trans-unit id="user.settings.form.username">
         <source>user.settings.form.username</source>
-        <target>Uživatelské jméno</target>
+        <target>Username</target>
       </trans-unit>
       <trans-unit id="user.settings.form.display_name">
         <source>user.settings.form.display_name</source>
-        <target>Celé jméno</target>
+        <target>Full name</target>
       </trans-unit>
       <trans-unit id="user.settings.form.is_emailing_enabled">
         <source>user.settings.form.is_emailing_enabled</source>
-        <target>Zasílání notifikačních e-mailů zapnuto/vypnuto</target>
+        <target>Notification e-mails on/off</target>
       </trans-unit>
       <trans-unit id="user.settings.form.submit">
         <source>user.settings.form.submit</source>
-        <target>Uložit</target>
+        <target>Save</target>
       </trans-unit>
       <trans-unit id="user.settings.new_password.form.old_password">
         <source>user.settings.new_password.form.old_password</source>
-        <target>Původní heslo</target>
+        <target>Current password</target>
       </trans-unit>
       <trans-unit id="user.settings.new_password.form.new_password">
         <source>user.settings.new_password.form.new_password</source>
-        <target>Nové heslo</target>
+        <target>New password</target>
       </trans-unit>
       <trans-unit id="user.settings.new_password.form.new_password_check">
         <source>user.settings.new_password.form.new_password_check</source>
-        <target>Potvrzení nového hesla</target>
+        <target>Confirm new password</target>
       </trans-unit>
       <trans-unit id="user.settings.new_password.form.submit">
         <source>user.settings.new_password.form.submit</source>
-        <target>Uložit</target>
+        <target>Save</target>
       </trans-unit>
       <trans-unit id="user.settings.invalid_password">
         <source>user.settings.invalid_password</source>
-        <target>Zadané heslo je neplatné!</target>
+        <target>The password is not valid!</target>
       </trans-unit>
       <trans-unit id="user.settings.invalid_new_password">
         <source>user.settings.invalid_new_password</source>
-        <target>Nové heslo je neplatné!</target>
+        <target>The new password is not valid!</target>
       </trans-unit>
       <trans-unit id="user.edit.form.email">
         <source>user.edit.form.email</source>
@@ -318,39 +318,39 @@
       </trans-unit>
       <trans-unit id="user.edit.form.username">
         <source>user.edit.form.username</source>
-        <target>Používateľské meno</target>
+        <target>Username</target>
       </trans-unit>
       <trans-unit id="user.edit.form.is_enabled">
         <source>user.edit.form.is_enabled</source>
-        <target>Aktívny</target>
+        <target>Active</target>
       </trans-unit>
       <trans-unit id="user.edit.form.is_emailing_enabled">
         <source>user.edit.form.is_emailing_enabled</source>
-        <target>Odosielanie notifikačných e-mailov</target>
+        <target>Notification e-mails</target>
       </trans-unit>
       <trans-unit id="user.edit.form.submit">
         <source>user.edit.form.submit</source>
-        <target>Uložiť</target>
+        <target>Save</target>
       </trans-unit>
       <trans-unit id="user.password.form.new_password">
         <source>user.password.form.new_password</source>
-        <target>Nové heslo</target>
+        <target>New password</target>
       </trans-unit>
       <trans-unit id="user.password.form.submit">
         <source>user.password.form.submit</source>
-        <target>Uložiť</target>
+        <target>Save</target>
       </trans-unit>
       <trans-unit id="user.password.form.success">
         <source>user.password.form.success</source>
-        <target>Nastavené nové heslo</target>
+        <target>New password set</target>
       </trans-unit>
       <trans-unit id="user.password.form.is_enabled">
         <source>user.password.form.is_enabled</source>
-        <target>Aktívny</target>
+        <target>Active</target>
       </trans-unit>
       <trans-unit id="user.password.form.is_emailing_enabled">
         <source>user.password.form.is_emailing_enabled</source>
-        <target>Odosielanie notifikačných e-mailov</target>
+        <target>Notification e-mails</target>
       </trans-unit>
       <trans-unit id="user.password.form.send_email">
         <source>user.password.form.send_email</source>
@@ -358,19 +358,19 @@
       </trans-unit>
       <trans-unit id="user.new_password.email.subject">
         <source>user.new_password.email.subject</source>
-        <target>Nový e-mail pre váš účet</target>
+        <target>New password for your account</target>
       </trans-unit>
       <trans-unit id="user.new_password.email.heading">
         <source>user.new_password.email.heading</source>
-        <target>Nastavili sme pre vás nové heslo</target>
+        <target>We have set a new password for you</target>
       </trans-unit>
       <trans-unit id="user.new_password.email.text">
         <source>user.new_password.email.text</source>
-        <target>Vaše nové heslo: &lt;strong&gt;{password}&lt;/strong&gt;</target>
+        <target>Your new password: &lt;strong&gt;{password}&lt;/strong&gt;</target>
       </trans-unit>
       <trans-unit id="user.api_token.form.submit">
         <source>user.api_token.form.submit</source>
-        <target>Generovat API token, pokud už token existuje, starý zneplatní a vygeneruje nový!</target>
+        <target>Generate API token. An existing token is invalidated and replaced by a new one!</target>
       </trans-unit>
       <trans-unit id="user.api_token.form.token">
         <source>user.api_token.form.token</source>
@@ -378,11 +378,11 @@
       </trans-unit>
       <trans-unit id="user.api_token.form.expiration_date">
         <source>user.api_token.form.expiration_date</source>
-        <target>Datum expirace</target>
+        <target>Expiration date</target>
       </trans-unit>
       <trans-unit id="user.edit.form.display_name">
         <source>user.edit.form.display_name</source>
-        <target>Zobrazované jméno</target>
+        <target>Display name</target>
       </trans-unit>
     </body>
   </file>

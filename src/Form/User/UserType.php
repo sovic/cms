@@ -3,6 +3,8 @@
 namespace Sovic\Cms\Form\User;
 
 use Symfony\Component\Form\AbstractType;
+use Symfony\Component\Validator\Constraints\Length;
+use Sovic\Cms\User\UserEmail;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\EmailType;
 use Symfony\Component\Form\Extension\Core\Type\SubmitType;
@@ -28,10 +30,12 @@ class UserType extends AbstractType
             EmailType::class,
             [
                 'label' => 'user.edit.form.email',
+                'required' => true,
+                'constraints' => UserConstraints::email(),
                 'attr' => [
                     'placeholder' => 'user.edit.form.email',
+                    'maxlength' => UserEmail::MaxLength,
                 ],
-                'required' => true,
             ]
         );
 
@@ -49,10 +53,14 @@ class UserType extends AbstractType
             TextType::class,
             [
                 'label' => 'user.edit.form.username',
+                'required' => false,
+                'constraints' => [
+                    new Length(max: UserConstraints::UsernameMaxLength),
+                ],
                 'attr' => [
                     'placeholder' => 'user.edit.form.username',
+                    'maxlength' => UserConstraints::UsernameMaxLength,
                 ],
-                'required' => false,
             ]
         );
 
@@ -61,10 +69,14 @@ class UserType extends AbstractType
             TextType::class,
             [
                 'label' => 'user.edit.form.display_name',
+                'required' => false,
+                'constraints' => [
+                    new Length(max: UserConstraints::DisplayNameMaxLength),
+                ],
                 'attr' => [
                     'placeholder' => 'user.edit.form.display_name',
+                    'maxlength' => UserConstraints::DisplayNameMaxLength,
                 ],
-                'required' => false,
             ]
         );
 

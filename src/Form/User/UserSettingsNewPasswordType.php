@@ -28,11 +28,13 @@ class UserSettingsNewPasswordType extends AbstractType
             PasswordType::class,
             [
                 'label' => 'user.settings.new_password.form.old_password',
+                'required' => true,
+                'constraints' => UserConstraints::currentPassword(),
                 'attr' => [
                     'placeholder' => 'user.settings.new_password.form.old_password',
-                    'autocomplete' => 'new-password',
+                    'autocomplete' => 'current-password',
+                    'maxlength' => UserConstraints::PasswordMaxLength,
                 ],
-                'required' => true,
             ]
         );
 
@@ -42,11 +44,15 @@ class UserSettingsNewPasswordType extends AbstractType
             [
                 'type' => PasswordType::class,
                 'required' => true,
+                'invalid_message' => UserConstraints::PasswordMismatchMessage,
+                'constraints' => UserConstraints::newPassword(),
                 'first_options' => [
                     'label' => 'user.settings.new_password.form.new_password',
                     'attr' => [
                         'placeholder' => 'user.settings.new_password.form.new_password',
                         'autocomplete' => 'new-password',
+                        'minlength' => UserConstraints::PasswordMinLength,
+                        'maxlength' => UserConstraints::PasswordMaxLength,
                     ],
                     'required' => true,
                 ],
@@ -54,6 +60,8 @@ class UserSettingsNewPasswordType extends AbstractType
                     'label' => 'user.settings.new_password.form.new_password_check',
                     'attr' => [
                         'placeholder' => 'user.settings.new_password.form.new_password_check',
+                        'autocomplete' => 'new-password',
+                        'maxlength' => UserConstraints::PasswordMaxLength,
                     ],
                     'required' => true,
                 ],

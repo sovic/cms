@@ -17,9 +17,11 @@ use Symfony\Component\RateLimiter\RateLimiterFactory;
 use Symfony\Component\RateLimiter\Storage\InMemoryStorage;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
+use Symfony\Component\Security\Core\Exception\BadCredentialsException;
 use Symfony\Component\Security\Core\User\InMemoryUser;
 use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
 use Symfony\Component\Security\Http\Authenticator\Passport\Credentials\PasswordCredentials;
+use Symfony\Component\Security\Http\SecurityRequestAttributes;
 
 final class LoginFormAuthenticatorTest extends TestCase
 {
@@ -65,9 +67,12 @@ final class LoginFormAuthenticatorTest extends TestCase
 
     private function request(string $password): Request
     {
-        $request = Request::create('/user/sign-in', 'POST', [
-            'sign_in' => ['email' => 'user@example.com', 'password' => $password, '_csrf_token' => 'token'],
-        ]);
+        return $this->requestWith(['email' => 'user@example.com', 'password' => $password, '_csrf_token' => 'token']);
+    }
+
+    private function requestWith(mixed $signIn): Request
+    {
+        $request = Request::create('/user/sign-in', 'POST', ['sign_in' => $signIn]);
         $request->setSession(new Session(new MockArraySessionStorage()));
 
         return $request;
@@ -118,5 +123,59 @@ final class LoginFormAuthenticatorTest extends TestCase
         $response = $this->authenticator('prod')->onAuthenticationSuccess($this->request('x'), $token, 'main');
 
         self::assertInstanceOf(RedirectResponse::class, $response);
+    }
+
+    public function testCredentialsAreNormalizedStrings(): void
+    {
+        $credentials = $this->authenticator('prod')->getCredentials($this->requestWith([
+            'email' => ' User@Example.com ',
+            'password' => ['x'],
+        ]));
+
+        self::assertSame(['email' => 'user@example.com', 'password' => '', 'csrf_token' => ''], $credentials);
+    }
+
+    public function testNonArrayFormGivesEmptyCredentials(): void
+    {
+        $credentials = $this->authenticator('prod')->getCredentials($this->requestWith('garbage'));
+
+        self::assertSame(['email' => '', 'password' => '', 'csrf_token' => ''], $credentials);
+    }
+
+    public function testArrayEmailFailsAsBadCredentials(): void
+    {
+        $this->expectException(BadCredentialsException::class);
+
+        $this->authenticator('prod')->authenticate($this->requestWith([
+            'email' => ['user@example.com'],
+            'password' => 'secret',
+            '_csrf_token' => 'token',
+        ]));
+    }
+
+    public function testTooLongPasswordFailsAsBadCredentials(): void
+    {
+        $this->expectException(BadCredentialsException::class);
+
+        $this->authenticator('prod')->authenticate($this->request(str_repeat('a', 4097)));
+    }
+
+    public function testTooLongEmailFailsAsBadCredentials(): void
+    {
+        $this->expectException(BadCredentialsException::class);
+
+        $this->authenticator('prod')->authenticate($this->requestWith([
+            'email' => str_repeat('a', 200) . '@example.com',
+            'password' => 'secret',
+            '_csrf_token' => 'token',
+        ]));
+    }
+
+    public function testLastUsernameIsCutToTheColumnLength(): void
+    {
+        $request = $this->requestWith(['email' => str_repeat('a', 5000)]);
+        $this->authenticator('prod')->getCredentials($request);
+
+        self::assertSame(180, mb_strlen($request->getSession()->get(SecurityRequestAttributes::LAST_USERNAME)));
     }
 }

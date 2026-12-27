@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2"
+       xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 https://docs.oasis-open.org/xliff/v1.2/os/xliff-core-1.2-strict.xsd"
+       xml:space="preserve">
+  <file original="" source-language="cs" target-language="en" datatype="plaintext">
+    <body>
+      <trans-unit id="user.validation.password_mismatch">
+        <source>user.validation.password_mismatch</source>
+        <target>The passwords do not match.</target>
+      </trans-unit>
+      <trans-unit id="user.validation.terms_required">
+        <source>user.validation.terms_required</source>
+        <target>You must agree to the terms of use to sign up.</target>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

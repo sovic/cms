@@ -4,8 +4,6 @@ namespace Sovic\Cms\Controller\Trait;
 
 use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
-use Egulias\EmailValidator\EmailValidator;
-use Egulias\EmailValidator\Validation\RFCValidation;
 use LogicException;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 use Sovic\Common\Controller\Trait\RateLimitTrait;
@@ -23,6 +21,7 @@ use Sovic\Cms\Form\User\ForgotPasswordType;
 use Sovic\Cms\Form\User\NewPasswordType;
 use Sovic\Cms\Form\User\SignInType;
 use Sovic\Cms\Form\User\SignUpType;
+use Sovic\Cms\User\UserEmail;
 use Sovic\Cms\User\UserFactoryInterface;
 use Sovic\Cms\User\UserUrlGenerator;
 
@@ -74,20 +73,15 @@ trait UserControllerTrait
             return $this->render($template);
         }
 
+        // the form checked the e-mail (UserConstraints::email()), the password and the terms
         $data = $form->getData();
-        $email = $data['email'];
-        $validator = new EmailValidator();
-        if (!$validator->isValid($email, new RFCValidation())) {
-            $this->addFlash('error', $t->trans('user.sign_up.invalid_email', [], 'user-bundle'));
-
-            return $this->render($template);
-        }
+        $email = UserEmail::normalize($data['email']);
 
         $existingUser = $userFactory->loadByEmail($email);
         if ($existingUser) {
             // the same response as a new sign-up, the e-mail is not revealed; the owner gets a notice instead
             // (limited per e-mail, a rejected limit only skips the notice), deleted accounts get nothing
-            $limit = $this->consumeRateLimit($userSignUpEmailLimiter, mb_strtolower(trim($email)));
+            $limit = $this->consumeRateLimit($userSignUpEmailLimiter, $email);
             if ($limit->isAccepted() && $existingUser->entity->getDeletedAt() === null) {
                 $this->sendAccountExistsEmail($existingUser->entity->getEmail(), $mailer, $t, $userUrlGenerator);
             }
@@ -298,8 +292,7 @@ trait UserControllerTrait
             // only submitted forms count, per IP and per e-mail (also unknown ones), before the e-mail is sent
             $limit = $this->consumeRateLimit($userForgotPasswordLimiter, (string) $request->getClientIp());
             if ($limit->isAccepted()) {
-                $email = mb_strtolower(trim((string) $data['email']));
-                $limit = $this->consumeRateLimit($userForgotPasswordEmailLimiter, $email);
+                $limit = $this->consumeRateLimit($userForgotPasswordEmailLimiter, UserEmail::normalize($data['email']));
             }
             if (!$limit->isAccepted()) {
                 $this->addFlash('error', $t->trans('user.forgot_password.rate_limit_exceeded', [], 'user-bundle'));

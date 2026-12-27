@@ -3,6 +3,7 @@
 namespace Sovic\Cms\Form\User;
 
 use Symfony\Component\Form\AbstractType;
+use Symfony\Component\Validator\Constraints\Length;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\SubmitType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
@@ -28,10 +29,14 @@ class UserSettingsType extends AbstractType
                 TextType::class,
                 [
                     'label' => 'user.settings.form.username',
+                    'required' => false,
+                    'constraints' => [
+                        new Length(max: UserConstraints::UsernameMaxLength),
+                    ],
                     'attr' => [
                         'placeholder' => 'user.settings.form.username',
+                        'maxlength' => UserConstraints::UsernameMaxLength,
                     ],
-                    'required' => false,
                 ]
             )
             ->add(
@@ -39,10 +44,14 @@ class UserSettingsType extends AbstractType
                 TextType::class,
                 [
                     'label' => 'user.settings.form.display_name',
+                    'required' => false,
+                    'constraints' => [
+                        new Length(max: UserConstraints::DisplayNameMaxLength),
+                    ],
                     'attr' => [
                         'placeholder' => 'user.settings.form.display_name',
+                        'maxlength' => UserConstraints::DisplayNameMaxLength,
                     ],
-                    'required' => false,
                 ]
             )
             ->add(

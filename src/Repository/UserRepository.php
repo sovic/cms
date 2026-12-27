@@ -7,6 +7,7 @@ use Exception;
 use RuntimeException;
 use Sovic\Cms\Entity\User;
 use Sovic\Cms\User\User as UserModel;
+use Sovic\Cms\User\UserEmail;
 use Symfony\Component\Security\Core\Exception\UnsupportedUserException;
 use Symfony\Component\Security\Core\Exception\UserNotFoundException;
 use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
@@ -73,7 +74,7 @@ class UserRepository extends EntityRepository implements PasswordUpgraderInterfa
      */
     public function loadUserByIdentifier(string $identifier): UserInterface
     {
-        $user = $this->findOneBy(['email' => $identifier]);
+        $user = $this->findOneBy(['email' => UserEmail::normalize($identifier)]);
         if ($user === null || $user->getDeletedAt() !== null) {
             $e = new UserNotFoundException();
             $e->setUserIdentifier($identifier);

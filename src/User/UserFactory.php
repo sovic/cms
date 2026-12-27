@@ -58,7 +58,7 @@ class UserFactory extends EntityModelFactory implements UserFactoryInterface
             $this->entityClass,
             $this->modelClass,
             [
-                'email' => $email,
+                'email' => UserEmail::normalize($email),
             ]
         );
     }

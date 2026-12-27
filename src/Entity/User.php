@@ -2,6 +2,7 @@
 
 namespace Sovic\Cms\Entity;
 
+use Sovic\Cms\User\UserEmail;
 use DateTimeImmutable;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping\Column;
@@ -158,9 +159,12 @@ class User implements UserInterface, UserEntityInterface, PasswordAuthenticatedU
         return $this->email;
     }
 
+    /**
+     * Stored trimmed and lowercased (UserEmail::normalize()), so every lookup by e-mail finds the account.
+     */
     public function setEmail(string $email): void
     {
-        $this->email = $email;
+        $this->email = UserEmail::normalize($email);
     }
 
     public function getUsername(): ?string

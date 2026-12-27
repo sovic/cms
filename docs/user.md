@@ -5,16 +5,16 @@ user console commands. Formerly the separate `sovic/user-bundle` package, now pa
 
 ## Classes
 
-| Area           | Classes                                                                                                         |
-|----------------|-----------------------------------------------------------------------------------------------------------------|
-| Entities       | `Sovic\Cms\Entity\User` (entity, table `user`, `UserRepository`), `UserRole` (mapped superclass), `UserRoleRelation` (mapped superclass), `UserApiToken` (entity), `UserAiSetting` (entity, AI assistant settings), `Entity\Trait\CreatorTrait` |
-| Model          | `Sovic\Cms\User\User`, `UserModelInterface`, `UserEntityInterface`, `UserFactory`, `UserFactoryInterface`, `UserResultSet`, `UserSearchRequest(Factory)`, `Exception\InvalidUserException` |
-| Roles          | `Sovic\Cms\User\UserRoleManager`, `UserRoleEntityInterface`, `UserRoleId`                                       |
-| Repositories   | `Sovic\Cms\Repository\UserRepository` (password upgrader), `UserRoleRepository`, `UserAiSettingRepository`      |
-| Controllers    | `Sovic\Cms\Controller\Trait\UserControllerTrait`, `UserSettingsControllerTrait`, `Sovic\Cms\Controller\UserController` |
-| Forms          | `Sovic\Cms\Form\User\*Type`, submit button class `Sovic\Cms\Form\FormTheme::UserBtnSubmitClass`                 |
-| Security       | `Sovic\Cms\Security\LoginFormAuthenticator` (route `LoginFormAuthenticator::LoginRoute` = `user:sign-in`)                        |
-| Commands       | `user:create`, `user:set-password`, `user:assign-role` (`Sovic\Cms\Command\User*Command`)                      |
+| Area         | Classes                                                                                                                                                                                                                                         |
+|--------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Entities     | `Sovic\Cms\Entity\User` (entity, table `user`, `UserRepository`), `UserRole` (mapped superclass), `UserRoleRelation` (mapped superclass), `UserApiToken` (entity), `UserAiSetting` (entity, AI assistant settings), `Entity\Trait\CreatorTrait` |
+| Model        | `Sovic\Cms\User\User`, `UserModelInterface`, `UserEntityInterface`, `UserFactory`, `UserFactoryInterface`, `UserResultSet`, `UserSearchRequest(Factory)`, `Exception\InvalidUserException`                                                      |
+| Roles        | `Sovic\Cms\User\UserRoleManager`, `UserRoleEntityInterface`, `UserRoleId`                                                                                                                                                                       |
+| Repositories | `Sovic\Cms\Repository\UserRepository` (password upgrader), `UserRoleRepository`, `UserAiSettingRepository`                                                                                                                                      |
+| Controllers  | `Sovic\Cms\Controller\Trait\UserControllerTrait`, `UserSettingsControllerTrait`, `Sovic\Cms\Controller\UserController`                                                                                                                          |
+| Forms        | `Sovic\Cms\Form\User\*Type`, submit button class `Sovic\Cms\Form\FormTheme::UserBtnSubmitClass`                                                                                                                                                 |
+| Security     | `Sovic\Cms\Security\LoginFormAuthenticator` (route `LoginFormAuthenticator::LoginRoute` = `user:sign-in`)                                                                                                                                       |
+| Commands     | `user:create`, `user:set-password`, `user:assign-role` (`Sovic\Cms\Command\User*Command`)                                                                                                                                                       |
 
 Apps use `Sovic\Cms\Entity\User` directly, there is no app user entity: a subclass of a concrete entity would need
 Doctrine inheritance mapping. An own `App\User\User` model and `App\User\UserFactory` are optional, see App
@@ -25,15 +25,15 @@ configuration.
 ```yaml
 # config/packages/sovic_cms.yaml
 sovic_cms:
-    user:
-        email_verification: true    # default, sign up sends a verification link
-        requires_activation: false  # default, true = a new account waits until an administrator enables it
+  user:
+    email_verification: true    # default, sign up sends a verification link
+    requires_activation: false  # default, true = a new account waits until an administrator enables it
 ```
 
-| Option                | Default | Effect                                                                                  |
-|-----------------------|---------|-----------------------------------------------------------------------------------------|
+| Option                | Default | Effect                                                                                                                                            |
+|-----------------------|---------|---------------------------------------------------------------------------------------------------------------------------------------------------|
 | `email_verification`  | `true`  | Sign up sends a link (`user:verify-email`), the account is enabled after the e-mail is confirmed. `false`: the e-mail counts as verified at once. |
-| `requires_activation` | `false` | The account stays disabled (`is_enabled = 0`) after sign up / verification, an administrator enables it. |
+| `requires_activation` | `false` | The account stays disabled (`is_enabled = 0`) after sign up / verification, an administrator enables it.                                          |
 
 `UserControllerTrait` reads them as the parameters `user_email_verification` / `user_requires_activation`.
 
@@ -44,27 +44,53 @@ Default templates are in `templates/user/` (`@CmsBundle/user/...`): pages, `emai
 
 To override a template, put a file with the same relative path into the app's `templates/bundles/CmsBundle/`:
 
-| Template                    | App override                                                    |
-|-----------------------------|-----------------------------------------------------------------|
-| sign in page                | `templates/bundles/CmsBundle/user/sign-in.html.twig`            |
-| settings page               | `templates/bundles/CmsBundle/user/settings.html.twig`           |
-| sign up e-mail              | `templates/bundles/CmsBundle/user/emails/sign-up.html.twig`     |
-| any other cms template      | `templates/bundles/CmsBundle/<path in vendor/sovic/cms/templates>` |
+| Template               | App override                                                       |
+|------------------------|--------------------------------------------------------------------|
+| sign in page           | `templates/bundles/CmsBundle/user/sign-in.html.twig`               |
+| settings page          | `templates/bundles/CmsBundle/user/settings.html.twig`              |
+| sign up e-mail         | `templates/bundles/CmsBundle/user/emails/sign-up.html.twig`        |
+| any other cms template | `templates/bundles/CmsBundle/<path in vendor/sovic/cms/templates>` |
 
 - The bundle registers the `CmsBundle` Twig namespace itself (`SovicCmsExtension::prepend()`): first the override
   folder (`SovicCmsExtension::TwigOverrideDir`, only when it exists), then the cms `templates/`. The first file found
-  wins. The app no longer needs `'%kernel.project_dir%/vendor/sovic/cms/templates': CmsBundle` in `twig.yaml`, a left
-  over entry does no harm.
+  wins. The app no longer needs `'%kernel.project_dir%/vendor/sovic/cms/templates': CmsBundle` in `twig.yaml`, a
+  leftover entry does no harm.
 - Overriding works for every cms template, the admin ones too.
 - An override cannot extend the template it replaces (`{% extends '@CmsBundle/user/sign-in.html.twig' %}` in the
-  sign in override loads itself). Extend an app layout or another cms template.
+  sign in override loads itself). Extend an app layout or another CMS template.
 - The folder is registered when the container is built. In debug mode creating it rebuilds the container on the next
   request, in prod run `cache:clear` after deploying a new override folder.
 
 ## Translations
 
 Domain `user-bundle` (`translations/user-bundle+intl-icu.{cs,en}.xlf`), the name is kept so app templates keep
-working. The cms translations path is registered by the bundle, no app config is needed.
+working. Form validation messages: `validators+intl-icu.{cs,en}.xlf`, see Forms and input. The cms translations path is
+registered by the bundle, no app config is needed.
+
+## Forms and input
+
+Field rules are shared in `Sovic\Cms\Form\User\UserConstraints`, so every form checks an e-mail or a password the
+same way:
+
+| Field                   | Rule                                                                            | Forms                                  |
+|-------------------------|---------------------------------------------------------------------------------|----------------------------------------|
+| E-mail                  | required, RFC valid (strict, `egulias/email-validator`), at most 180 characters | sign up, forgot password, admin edit   |
+| New password            | 8 to 4096 characters, both entries equal                                        | sign up, new password, settings, admin |
+| Current password        | required, at most 4096 characters (no minimum, old passwords may be shorter)    | settings                               |
+| Terms                   | must be checked                                                                 | sign up                                |
+| Username / display name | at most 180 / 255 characters (column lengths)                                   | settings, admin edit                   |
+
+- Messages are Symfony's own (`validators` domain, translated by `symfony/validator`), the two custom ones
+  (`user.validation.password_mismatch`, `user.validation.terms_required`) are in
+  `translations/validators+intl-icu.{cs,en}.xlf`. They show at the field.
+- E-mails are trimmed and lowercased (`Sovic\Cms\User\UserEmail::normalize()`) when stored (`Entity\User::setEmail()`),
+  looked up (`UserFactory::loadByEmail()`, sign in) and used as a rate limit key.
+- Sign in is not a handled form, `LoginFormAuthenticator` reads `sign_in[...]` itself: every value that is missing or
+  not a string is an empty string, an empty or too long e-mail and a too long password fail like a wrong password (after
+  the rate limit, so they count). A crafted request never ends with a TypeError.
+- CSRF: every public form has its own token id (`sign_in`, `sign_up`, `forgot_password`, `new_password`), the token
+  field is added by the form (`_token`; the sign-in form keeps `_csrf_token`, read by the authenticator,
+  `SignInType::CsrfFieldName` / `CsrfTokenId`).
 
 ## Rate limiting
 
@@ -72,17 +98,17 @@ Sign in, sign up and forgot password are rate limited out of the box (`symfony/r
 package). The bundle declares the limiters (`SovicCmsExtension::UserRateLimiters`, prepended to
 `framework.rate_limiter`), all with the `sliding_window` policy:
 
-| Limiter                      | Used by                       | Counted per             | Default        |
-|------------------------------|-------------------------------|-------------------------|----------------|
-| `user_sign_in`               | `LoginFormAuthenticator`      | client IP + e-mail      | 5 / 15 minutes |
-| `user_sign_in_ip`            | `LoginFormAuthenticator`      | client IP               | 50 / 1 hour    |
-| `user_sign_up`               | `UserControllerTrait::signup()` | client IP             | 10 / 1 hour    |
-| `user_sign_up_email`         | `UserControllerTrait::signup()` | e-mail with an account (notice e-mail only) | 3 / 1 hour |
-| `user_forgot_password`       | `UserControllerTrait::forgotPassword()` | client IP     | 10 / 1 hour    |
-| `user_forgot_password_email` | `UserControllerTrait::forgotPassword()` | e-mail (also unknown ones) | 3 / 1 hour |
+| Limiter                      | Used by                                 | Counted per                                 | Default        |
+|------------------------------|-----------------------------------------|---------------------------------------------|----------------|
+| `user_sign_in`               | `LoginFormAuthenticator`                | client IP + e-mail                          | 5 / 15 minutes |
+| `user_sign_in_ip`            | `LoginFormAuthenticator`                | client IP                                   | 50 / 1 hour    |
+| `user_sign_up`               | `UserControllerTrait::signup()`         | client IP                                   | 10 / 1 hour    |
+| `user_sign_up_email`         | `UserControllerTrait::signup()`         | e-mail with an account (notice e-mail only) | 3 / 1 hour     |
+| `user_forgot_password`       | `UserControllerTrait::forgotPassword()` | client IP                                   | 10 / 1 hour    |
+| `user_forgot_password_email` | `UserControllerTrait::forgotPassword()` | e-mail (also unknown ones)                  | 3 / 1 hour     |
 
 - Sign in: both limits are checked before the password, every attempt counts. A rejected attempt fails with
-  `TooManyLoginAttemptsAuthenticationException`, shown on the sign in page as *Příliš mnoho neúspěšných pokusů o
+  `TooManyLoginAttemptsAuthenticationException`, shown on the sign-in page as *Příliš mnoho neúspěšných pokusů o
   přihlášení, zkuste to prosím znovu za N minut* (`security` domain). A successful sign in resets `user_sign_in` of
   that IP + e-mail, `user_sign_in_ip` is not reset.
 - Sign up / forgot password: only submitted valid forms count, the page itself does not. A rejected request shows the
@@ -95,11 +121,11 @@ wins over the prepended one:
 ```yaml
 # config/packages/rate_limiter.yaml
 framework:
-    rate_limiter:
-        user_sign_in:
-            policy: sliding_window
-            limit: 10
-            interval: '15 minutes'
+  rate_limiter:
+    user_sign_in:
+      policy: sliding_window
+      limit: 10
+      interval: '15 minutes'
 ```
 
 - The counters are stored in the `cache.rate_limiter` pool (`cache.app`, filesystem by default). An app running on
@@ -115,11 +141,11 @@ framework:
 
 The public pages do not reveal whether an e-mail has an account:
 
-| Page            | Unknown e-mail                                    | E-mail with an account                                      |
-|-----------------|---------------------------------------------------|-------------------------------------------------------------|
-| Sign in         | *Neplatný e-mail nebo heslo.*                     | wrong password: the same message                            |
-| Sign up         | account created, success flash                    | the same flash, the owner gets `user/emails/sign-up-account-exists.html.twig` (sign in + forgot password links) |
-| Forgot password | `user.forgot_password.success`, no e-mail         | the same flash, the reset e-mail                            |
+| Page            | Unknown e-mail                            | E-mail with an account                                                                                          |
+|-----------------|-------------------------------------------|-----------------------------------------------------------------------------------------------------------------|
+| Sign in         | *Neplatný e-mail nebo heslo.*             | wrong password: the same message                                                                                |
+| Sign up         | account created, success flash            | the same flash, the owner gets `user/emails/sign-up-account-exists.html.twig` (sign in + forgot password links) |
+| Forgot password | `user.forgot_password.success`, no e-mail | the same flash, the reset e-mail                                                                                |
 
 - Sign in: `LoginFormAuthenticator` fails an unknown or deleted e-mail with `BadCredentialsException` (`Invalid
   credentials.`, translated in `translations/security.*.yaml`) and hashes the password anyway, so the response takes
@@ -128,28 +154,31 @@ The public pages do not reveal whether an e-mail has an account:
   see Account access.
 - Sign up: the success flash is the same for both cases (`getSignUpSuccessMessage()`). The notice e-mail is limited by
   `user_sign_up_email`, a rejected limit only skips it. Deleted accounts get no e-mail. Only with e-mail verification
-  (`sovic_cms.user.email_verification`, the default) is sign up indistinguishable: without it a new account can sign in right
+  (`sovic_cms.user.email_verification`, the default) is sign up indistinguishable: without it a new account can sign in
+  right
   away, an existing one cannot with the new password.
 - Forgot password: the same flash for every e-mail, deleted accounts get no e-mail.
-- Templates: the app overrides the notice e-mail with `templates/bundles/CmsBundle/user/emails/sign-up-account-exists.html.twig`. Sign in
+- Templates: the app overrides the notice e-mail with
+  `templates/bundles/CmsBundle/user/emails/sign-up-account-exists.html.twig`. Sign in
   and new password pages show `form_error` (`{% if form_error|default(null) %}`), an app template must render it too.
 - Timing: sending an e-mail takes time (SMTP), so a page that sends one answers more slowly than one that does not
-  (forgot password with an unknown e-mail). Send e-mails asynchronously (Messenger, `Symfony\Component\Mailer\Messenger\SendEmailMessage`
+  (forgot password with an unknown e-mail). Send e-mails asynchronously (Messenger,
+  `Symfony\Component\Mailer\Messenger\SendEmailMessage`
   routed to an async transport) to remove the difference.
 - An app controller that overrides `signup()` / `forgotPassword()` must keep the same behavior.
-- The `user.sign_up.email_exists` and `user.forgot_password.invalid_email` keys are no longer used by the bundle, they
-  stay for app templates.
+- The `user.sign_up.email_exists`, `user.sign_up.invalid_email` and `user.forgot_password.invalid_email` keys are no
+  longer used by the bundle (invalid e-mails are reported by the form at the field), they stay for app templates.
 
 ## Account access
 
 An account may be signed in only while it is enabled and not deleted (`Sovic\Cms\User\User::canSignIn()`, the
-model). This holds for every way in, not only the sign in form:
+model). This holds for every way in, not only the sign-in form:
 
-| Way in                                | Checked by                                                       | Result for a disabled / deleted account |
-|---------------------------------------|------------------------------------------------------------------|------------------------------------------|
-| Sign in form (`LoginFormAuthenticator`) | `UserStatusListener`, after the password check          | error message (deleted: *Invalid credentials.*) |
+| Way in                                            | Checked by                                                         | Result for a disabled / deleted account          |
+|---------------------------------------------------|--------------------------------------------------------------------|--------------------------------------------------|
+| Sign in form (`LoginFormAuthenticator`)           | `UserStatusListener`, after the password check                     | error message (deleted: *Invalid credentials.*)  |
 | Remember-me cookie, API token, app authenticators | `UserStatusListener` (`CheckPassportEvent` of every authenticator) | not signed in, the remember-me cookie is cleared |
-| Open session                          | `UserRepository::refreshUser()`, on every request                | signed out on the next request           |
+| Open session                                      | `UserRepository::refreshUser()`, on every request                  | signed out on the next request                   |
 
 - `UserRepository` implements `UserProviderInterface`; the Doctrine entity provider (`entity: class:
   Sovic\Cms\Entity\User`) hands `refreshUser()` to it, nothing has to be configured. A deleted or disabled user is
@@ -192,13 +221,13 @@ E-mail verification and forgot password links carry a single-purpose code (`Sovi
 
 Model API (`Sovic\Cms\User\User`, `UserModelInterface`):
 
-| Method                                                                   | Returns / does                                     |
-|--------------------------------------------------------------------------|----------------------------------------------------|
-| `createEmailVerificationCode()`                                          | the plain code, stores the hash                    |
-| `createForgotPasswordCode()`                                             | the plain code, stores the hash + creation time    |
-| `clearForgotPasswordCode()`                                              | invalidates a pending forgot password link         |
+| Method                                                                            | Returns / does                                          |
+|-----------------------------------------------------------------------------------|---------------------------------------------------------|
+| `createEmailVerificationCode()`                                                   | the plain code, stores the hash                         |
+| `createForgotPasswordCode()`                                                      | the plain code, stores the hash + creation time         |
+| `clearForgotPasswordCode()`                                                       | invalidates a pending forgot password link              |
 | `getRegistrationEmail($template, $password, $verificationCode, $verificationUrl)` | sign up e-mail, without a code when verification is off |
-| `getForgotPasswordEmail($code, $url, $template)`                         | forgot password e-mail                             |
+| `getForgotPasswordEmail($code, $url, $template)`                                  | forgot password e-mail                                  |
 
 ### Links in e-mails
 
@@ -206,11 +235,11 @@ The links are absolute URLs built by `Sovic\Cms\User\UserUrlGenerator` from the 
 not from the request: `url()` in an e-mail template uses the `Host` header, and a request with a forged `Host` would
 send the victim's reset link (with the code) to another domain. The e-mail context has the ready URLs:
 
-| E-mail                                   | Variables                                                       |
-|------------------------------------------|-----------------------------------------------------------------|
-| `user/emails/sign-up.html.twig`          | `email_verification_url` (and `email_verification_code`)        |
-| `user/emails/forgot-password.html.twig`  | `forgot_password_url` (and `forgot_password_code`)              |
-| `user/emails/sign-up-account-exists.html.twig` | `sign_in_url`, `forgot_password_url`                            |
+| E-mail                                         | Variables                                                |
+|------------------------------------------------|----------------------------------------------------------|
+| `user/emails/sign-up.html.twig`                | `email_verification_url` (and `email_verification_code`) |
+| `user/emails/forgot-password.html.twig`        | `forgot_password_url` (and `forgot_password_code`)       |
+| `user/emails/sign-up-account-exists.html.twig` | `sign_in_url`, `forgot_password_url`                     |
 
 - Set `sovic_cms.base_public_url` (e.g. `https://www.example.com`). Without it the generator falls back to the request
   host; then restrict `framework.trusted_hosts` to the app's domains.
@@ -226,10 +255,10 @@ send the victim's reset link (with the code) to another domain. The e-mail conte
 
 ```yaml
 Sovic\Cms\:
-    resource: '../vendor/sovic/cms/src/'
-    exclude:
-        - '../vendor/sovic/cms/src/Entity/'
-        - '../vendor/sovic/cms/src/Resources/'
+  resource: '../vendor/sovic/cms/src/'
+  exclude:
+    - '../vendor/sovic/cms/src/Entity/'
+    - '../vendor/sovic/cms/src/Resources/'
 ```
 
 An app with its own `App\User\UserFactory` / `App\User\User` adds the alias and the `_instanceof` block. The
@@ -237,20 +266,20 @@ An app with its own `App\User\UserFactory` / `App\User\User` adds the alias and 
 
 ```yaml
 Sovic\Cms\:
-    resource: '../vendor/sovic/cms/src/'
-    exclude:
-        - '../vendor/sovic/cms/src/Entity/'
-        - '../vendor/sovic/cms/src/Resources/'
+  resource: '../vendor/sovic/cms/src/'
+  exclude:
+    - '../vendor/sovic/cms/src/Entity/'
+    - '../vendor/sovic/cms/src/Resources/'
 
 Sovic\Cms\User\UserFactoryInterface:
-    alias: App\User\UserFactory
-    public: true
+  alias: App\User\UserFactory
+  public: true
 
 _instanceof:
-    Sovic\Cms\User\UserFactoryInterface:
-        tags: [ 'user.user_factory' ]
-        calls:
-            - [ setModelClass, [ 'App\User\User' ] ]
+  Sovic\Cms\User\UserFactoryInterface:
+    tags: [ 'user.user_factory' ]
+    calls:
+      - [ setModelClass, [ 'App\User\User' ] ]
 ```
 
 `User`, `UserApiToken` and `UserAiSetting` are concrete entities in `src/Entity/`, so they are mapped with the other
@@ -258,10 +287,10 @@ cms entities. The security provider uses the cms entity:
 
 ```yaml
 providers:
-    app_user_provider:
-        entity:
-            class: Sovic\Cms\Entity\User
-            property: email
+  app_user_provider:
+    entity:
+      class: Sovic\Cms\Entity\User
+      property: email
 ```
 
 ## Migration from sovic/user-bundle
@@ -287,26 +316,26 @@ providers:
    `default_target_path` and `logout.path` (see step 9).
 8. Rename the namespaces in `src/` and `templates/`:
 
-| Old                                              | New                                                      |
-|--------------------------------------------------|----------------------------------------------------------|
-| `UserBundle\Entity\*`                            | `Sovic\Cms\Entity\*`                                     |
-| `UserBundle\Entity\Trait\CreatorTrait`           | `Sovic\Cms\Entity\Trait\CreatorTrait`                    |
-| `UserBundle\User\*`                              | `Sovic\Cms\User\*`                                       |
-| `UserBundle\User\UserRepository`                 | `Sovic\Cms\Repository\UserRepository`                    |
-| `UserBundle\UserRole\UserRoleRepository`         | `Sovic\Cms\Repository\UserRoleRepository`                |
-| `UserBundle\UserRole\*`                          | `Sovic\Cms\User\*`                                       |
-| `UserBundle\Controller\Trait\UserControllerTrait`| `Sovic\Cms\Controller\Trait\UserControllerTrait`         |
-| `UserBundle\Controller\Trait\SettingsControllerTrait` | `Sovic\Cms\Controller\Trait\UserSettingsControllerTrait` |
-| `UserBundle\Controller\UserController`           | `Sovic\Cms\Controller\UserController`                    |
-| `UserBundle\Controller\BaseController`           | removed, use `AbstractController` + `Sovic\Common\Controller\Trait\BaseControllerTrait`; controllers extending `Sovic\Cms\Controller\ProjectBaseController` keep it (it already uses the trait) |
-| `UserBundle\Form\Type\{Name}`                    | `Sovic\Cms\Form\User\{Name}Type` (e.g. `SignIn` → `SignInType`) |
-| `UserBundle\Form\FormSettings::SUBMIT_CLASS`     | `Sovic\Cms\Form\FormTheme::UserBtnSubmitClass`           |
-| `UserBundle\Security\LoginFormAuthenticator`     | `Sovic\Cms\Security\LoginFormAuthenticator`              |
-| `LoginFormAuthenticator::LOGIN_ROUTE`            | `LoginFormAuthenticator::LoginRoute`                     |
-| `UserBundle\Command\{AssignRole,Create,SetPassword}` | `Sovic\Cms\Command\User{AssignRole,Create,SetPassword}Command` |
-| `@UserBundle/user/...`                           | `@CmsBundle/user/...`                                    |
-| `@UserBundle/base.html.twig`                     | `@CmsBundle/user/base.html.twig`                         |
-| `@UserBundle/{emails,forms,macros}/...`          | `@CmsBundle/user/{emails,forms,macros}/...`              |
+| Old                                                   | New                                                                                                                                                                                             |
+|-------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `UserBundle\Entity\*`                                 | `Sovic\Cms\Entity\*`                                                                                                                                                                            |
+| `UserBundle\Entity\Trait\CreatorTrait`                | `Sovic\Cms\Entity\Trait\CreatorTrait`                                                                                                                                                           |
+| `UserBundle\User\*`                                   | `Sovic\Cms\User\*`                                                                                                                                                                              |
+| `UserBundle\User\UserRepository`                      | `Sovic\Cms\Repository\UserRepository`                                                                                                                                                           |
+| `UserBundle\UserRole\UserRoleRepository`              | `Sovic\Cms\Repository\UserRoleRepository`                                                                                                                                                       |
+| `UserBundle\UserRole\*`                               | `Sovic\Cms\User\*`                                                                                                                                                                              |
+| `UserBundle\Controller\Trait\UserControllerTrait`     | `Sovic\Cms\Controller\Trait\UserControllerTrait`                                                                                                                                                |
+| `UserBundle\Controller\Trait\SettingsControllerTrait` | `Sovic\Cms\Controller\Trait\UserSettingsControllerTrait`                                                                                                                                        |
+| `UserBundle\Controller\UserController`                | `Sovic\Cms\Controller\UserController`                                                                                                                                                           |
+| `UserBundle\Controller\BaseController`                | removed, use `AbstractController` + `Sovic\Common\Controller\Trait\BaseControllerTrait`; controllers extending `Sovic\Cms\Controller\ProjectBaseController` keep it (it already uses the trait) |
+| `UserBundle\Form\Type\{Name}`                         | `Sovic\Cms\Form\User\{Name}Type` (e.g. `SignIn` → `SignInType`)                                                                                                                                 |
+| `UserBundle\Form\FormSettings::SUBMIT_CLASS`          | `Sovic\Cms\Form\FormTheme::UserBtnSubmitClass`                                                                                                                                                  |
+| `UserBundle\Security\LoginFormAuthenticator`          | `Sovic\Cms\Security\LoginFormAuthenticator`                                                                                                                                                     |
+| `LoginFormAuthenticator::LOGIN_ROUTE`                 | `LoginFormAuthenticator::LoginRoute`                                                                                                                                                            |
+| `UserBundle\Command\{AssignRole,Create,SetPassword}`  | `Sovic\Cms\Command\User{AssignRole,Create,SetPassword}Command`                                                                                                                                  |
+| `@UserBundle/user/...`                                | `@CmsBundle/user/...`                                                                                                                                                                           |
+| `@UserBundle/base.html.twig`                          | `@CmsBundle/user/base.html.twig`                                                                                                                                                                |
+| `@UserBundle/{emails,forms,macros}/...`               | `@CmsBundle/user/{emails,forms,macros}/...`                                                                                                                                                     |
 
 9. Rename the user routes (`path()`, `redirectToRoute()`, `security.yaml` `login_path` / `logout.path`, ...), the
    URLs stay the same:
@@ -329,9 +358,9 @@ providers:
 
 ```yaml
 cms_controllers:
-    resource: '../../vendor/sovic/cms/src/Controller'
-    type: attribute
-    exclude: '../../vendor/sovic/cms/src/Controller/UserController.php'
+  resource: '../../vendor/sovic/cms/src/Controller'
+  type: attribute
+  exclude: '../../vendor/sovic/cms/src/Controller/UserController.php'
 ```
 
 Check with `php bin/console debug:router | grep /user` that only the intended routes are left.
@@ -349,23 +378,32 @@ Check with `php bin/console debug:router | grep /user` that only the intended ro
     controller that still assigns the property (e.g. `$this->requiresActivation = true;` in its constructor) gets no
     error, only a dynamic property deprecation, and the setting is ignored: remove the assignment.
 
+13. Template overrides moved: the traits no longer look for `templates/user/*.html.twig` /
+    `templates/emails/*.html.twig`
+    in the app, those files are silently ignored (the cms default is rendered). Move them (see Templates):
+    `templates/user/x.html.twig` → `templates/bundles/CmsBundle/user/x.html.twig`,
+    `templates/emails/x.html.twig` → `templates/bundles/CmsBundle/user/emails/x.html.twig`. Only the user pages and
+    e-mails rendered by the traits move, other app templates in `templates/user/` stay. Known overrides:
+
+| App          | Files                                                                                                                       |
+|--------------|-----------------------------------------------------------------------------------------------------------------------------|
+| kct          | `user/{sign-up,verify-email,sign-in,dashboard,forgot-password,new-password,settings}.html.twig`, `emails/sign-up.html.twig` |
+| ods-admin-v2 | `user/{sign-in,forgot-password}.html.twig`                                                                                  |
+| sovic        | `user/{sign-in,forgot-password,new-password}.html.twig`                                                                     |
+
 14. `LoginFormAuthenticator` has two new constructor arguments (`LoggerInterface $logger`, `string $environment`,
     autowired). An app authenticator extending it and calling `parent::__construct()` passes them on (ods-admin-v2
     `AdminAuthenticator` still calls the old five-argument constructor and also needs the rate limiter and hasher
     factory arguments). `SignInAccountStatusListener` is renamed to `UserStatusListener` and now also checks
     remember-me and other authenticators. `MASTER_PASSWORD` works only in `dev`.
 
-13. Template overrides moved: the traits no longer look for `templates/user/*.html.twig` / `templates/emails/*.html.twig`
-    in the app, those files are silently ignored (the cms default is rendered). Move them (see Templates):
-    `templates/user/x.html.twig` → `templates/bundles/CmsBundle/user/x.html.twig`,
-    `templates/emails/x.html.twig` → `templates/bundles/CmsBundle/user/emails/x.html.twig`. Only the user pages and
-    e-mails rendered by the traits move, other app templates in `templates/user/` stay. Known overrides:
-
-| App          | Files                                                                                         |
-|--------------|-----------------------------------------------------------------------------------------------|
-| kct          | `user/{sign-up,verify-email,sign-in,dashboard,forgot-password,new-password,settings}.html.twig`, `emails/sign-up.html.twig` |
-| ods-admin-v2 | `user/{sign-in,forgot-password}.html.twig`                                                    |
-| sovic        | `user/{sign-in,forgot-password,new-password}.html.twig`                                       |
+15. Forms (see Forms and input): e-mails are stored and looked up trimmed and lowercased. On a case-insensitive
+    collation (MariaDB `utf8mb4_*_ci`, the default) existing accounts with upper case letters still sign in; to store
+    one spelling run `UPDATE user SET email = LOWER(TRIM(email))` in the migration (check for duplicates first:
+    `SELECT LOWER(TRIM(email)), COUNT(*) FROM user GROUP BY 1 HAVING COUNT(*) > 1`). The sign-up, forgot password and
+    new password forms have their own CSRF token ids, the unused `_csrf_token` hidden fields are gone; an app template
+    that renders `form._csrf_token` of these forms by hand renders `form._token` instead (the sign-in form keeps
+    `_csrf_token`). Passwords need at least 8 characters for new passwords.
 
 Form block prefixes (`sign_in`, `user_settings`, ...), URLs, command names and translation keys are unchanged.
 

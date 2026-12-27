@@ -4,6 +4,9 @@ namespace Sovic\Cms\Security;
 
 use Doctrine\ORM\EntityRepository;
 use Sovic\Cms\Entity\User;
+use Sovic\Cms\Form\User\SignInType;
+use Sovic\Cms\Form\User\UserConstraints;
+use Sovic\Cms\User\UserEmail;
 use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
 use JetBrains\PhpStorm\ArrayShape;
@@ -38,6 +41,9 @@ class LoginFormAuthenticator extends AbstractLoginFormAuthenticator
 
     public const string LoginRoute = 'user:sign-in';
 
+    // name of SignInType, the request field holding sign_in[email], sign_in[password], sign_in[_csrf_token]
+    public const string FormName = 'sign_in';
+
     // MASTER_PASSWORD (any account with one shared password) works only in this kernel environment
     public const string MasterPasswordEnvironment = 'dev';
 
@@ -67,18 +73,28 @@ class LoginFormAuthenticator extends AbstractLoginFormAuthenticator
         return $this->urlGenerator->generate(self::LoginRoute);
     }
 
+    /**
+     * The submitted sign_in[...] values, always strings: a missing value or another type (array, ...) is an empty
+     * string, so a crafted request fails as a wrong password, never with a TypeError. The e-mail is normalized.
+     */
     #[ArrayShape(['email' => 'string', 'password' => 'string', 'csrf_token' => 'string'])]
     public function getCredentials(Request $request): array
     {
-        $query = $request->request->all('sign_in');
+        $form = $request->request->all()[self::FormName] ?? [];
+        if (!is_array($form)) {
+            $form = [];
+        }
+        $string = static fn(mixed $value): string => is_string($value) ? $value : '';
+
         $credentials = [
-            'email' => $query['email'] ?? null,
-            'password' => $query['password'] ?? null,
-            'csrf_token' => $query['_csrf_token'] ?? null,
+            'email' => UserEmail::normalize($string($form['email'] ?? null)),
+            'password' => $string($form['password'] ?? null),
+            'csrf_token' => $string($form[SignInType::CsrfFieldName] ?? null),
         ];
+        // shown again in the form, cut to the column length so the session does not grow with the input
         $request->getSession()->set(
             SecurityRequestAttributes::LAST_USERNAME,
-            $credentials['email']
+            mb_substr($credentials['email'], 0, UserEmail::MaxLength)
         );
 
         return $credentials;
@@ -92,7 +108,7 @@ class LoginFormAuthenticator extends AbstractLoginFormAuthenticator
     /**
      * Used to upgrade (rehash) the user's password automatically over time.
      */
-    public function getPassword(array $credentials): ?string
+    public function getPassword(array $credentials): string
     {
         return $credentials['password'];
     }
@@ -100,12 +116,20 @@ class LoginFormAuthenticator extends AbstractLoginFormAuthenticator
     public function authenticate(Request $request): Passport
     {
         $credentials = $this->getCredentials($request);
-        $token = new CsrfToken('sign_in', $credentials['csrf_token']);
+        $token = new CsrfToken(SignInType::CsrfTokenId, $credentials['csrf_token']);
         if (!$this->csrfTokenManager->isTokenValid($token)) {
             throw new InvalidCsrfTokenException('Invalid CSRF token');
         }
 
         $this->checkRateLimit($request, $credentials['email']);
+
+        // after the rate limit, so these attempts count too; the same message as a wrong password
+        if ($credentials['email'] === ''
+            || mb_strlen($credentials['email']) > UserEmail::MaxLength
+            || strlen($credentials['password']) > UserConstraints::PasswordMaxLength
+        ) {
+            throw new BadCredentialsException();
+        }
 
         $passwordCredentials = new PasswordCredentials($credentials['password']);
         if ($this->isMasterPassword($credentials['password'])) {
@@ -167,7 +191,7 @@ class LoginFormAuthenticator extends AbstractLoginFormAuthenticator
      *
      * @throws TooManyLoginAttemptsAuthenticationException
      */
-    private function checkRateLimit(Request $request, mixed $email): void
+    private function checkRateLimit(Request $request, string $email): void
     {
         $limits = [
             $this->userSignInIpLimiter->create(sha1((string) $request->getClientIp()))->consume(),
@@ -185,24 +209,22 @@ class LoginFormAuthenticator extends AbstractLoginFormAuthenticator
     /**
      * Limiter key, hashed, so the raw IP and e-mail are safe as a cache key.
      */
-    private function signInLimitKey(Request $request, mixed $email): string
+    private function signInLimitKey(Request $request, string $email): string
     {
-        $email = is_string($email) ? mb_strtolower(trim($email)) : '';
-
-        return sha1($request->getClientIp() . '-' . $email);
+        return sha1($request->getClientIp() . '-' . UserEmail::normalize($email));
     }
 
     /**
      * Shared password for any account, for development only: off in every other environment, compared in constant
      * time, every use is logged (warning).
      */
-    private function isMasterPassword(mixed $password): bool
+    private function isMasterPassword(string $password): bool
     {
         if ($this->environment !== self::MasterPasswordEnvironment) {
             return false;
         }
         $masterPassword = $_ENV['MASTER_PASSWORD'] ?? null;
-        if (!is_string($masterPassword) || $masterPassword === '' || !is_string($password)) {
+        if (!is_string($masterPassword) || $masterPassword === '') {
             return false;
         }
 
@@ -212,9 +234,9 @@ class LoginFormAuthenticator extends AbstractLoginFormAuthenticator
     /**
      * Hashes the password when no user was found, so the response takes about as long as a password check.
      */
-    private function hashDummyPassword(mixed $password): void
+    private function hashDummyPassword(string $password): void
     {
-        if (is_string($password) && $password !== '') {
+        if ($password !== '') {
             $this->passwordHasherFactory->getPasswordHasher(User::class)->hash($password);
         }
     }

@@ -2,19 +2,21 @@
 
 namespace Sovic\Cms\Form\User;
 
+use Sovic\Cms\Form\FormTheme;
+use Sovic\Cms\User\UserEmail;
 use Symfony\Component\Form\AbstractType;
-use Symfony\Component\Form\Extension\Core\Type\HiddenType;
+use Symfony\Component\Form\Extension\Core\Type\EmailType;
 use Symfony\Component\Form\Extension\Core\Type\SubmitType;
-use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
-use Sovic\Cms\Form\FormTheme;
 
 class ForgotPasswordType extends AbstractType
 {
     public function configureOptions(OptionsResolver $resolver): void
     {
         $resolver->setDefaults([
+            'csrf_protection' => true,
+            'csrf_token_id' => 'forgot_password',
             'translation_domain' => 'user-bundle',
         ]);
     }
@@ -22,27 +24,22 @@ class ForgotPasswordType extends AbstractType
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
         $builder->setMethod('POST');
-        $builder
-            ->add(
-                'email',
-                TextType::class,
-                [
-                    'label' => false,
-                    'attr' => [
-                        'placeholder' => 'user.forgot_password.form.email',
-                    ],
-                ]
-            )
-            ->add(
-                'save',
-                SubmitType::class,
-                [
-                    'label' => 'user.forgot_password.form.submit',
-                    'attr' => [
-                        'class' => FormTheme::UserBtnSubmitClass,
-                    ],
-                ]
-            );
-        $builder->add('_csrf_token', HiddenType::class);
+
+        $builder->add('email', EmailType::class, [
+            'label' => false,
+            'constraints' => UserConstraints::email(),
+            'attr' => [
+                'placeholder' => 'user.forgot_password.form.email',
+                'autocomplete' => 'email',
+                'maxlength' => UserEmail::MaxLength,
+            ],
+        ]);
+
+        $builder->add('save', SubmitType::class, [
+            'label' => 'user.forgot_password.form.submit',
+            'attr' => [
+                'class' => FormTheme::UserBtnSubmitClass,
+            ],
+        ]);
     }
 }
