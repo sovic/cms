@@ -61,9 +61,15 @@ class SovicCmsExtension extends Extension implements PrependExtensionInterface
         ],
     ];
 
+    // Twig namespace of the bundle templates (templates/), @CmsBundle/...
+    public const string TwigNamespace = 'CmsBundle';
+
+    // app folder overriding bundle templates, relative to kernel.project_dir, same relative paths as templates/
+    public const string TwigOverrideDir = 'templates/bundles/CmsBundle';
+
     /**
-     * Bundle translations live in the package root (translations/), outside the bundle path (src/),
-     * so they are not discovered automatically.
+     * Bundle translations and templates live in the package root (translations/, templates/), outside the bundle path
+     * (src/), so they are not discovered automatically.
      */
     public function prepend(ContainerBuilder $container): void
     {
@@ -75,6 +81,33 @@ class SovicCmsExtension extends Extension implements PrependExtensionInterface
             ],
             'rate_limiter' => self::UserRateLimiters,
         ]);
+
+        if ($container->hasExtension('twig')) {
+            $container->prependExtensionConfig('twig', [
+                'paths' => $this->getTwigPaths($container),
+            ]);
+        }
+    }
+
+    /**
+     * @CmsBundle paths, the first file found wins: the app override folder (only when it exists, Twig fails on a
+     * missing path), then the bundle templates. The folder is tracked as a container resource, so creating it
+     * rebuilds the container in debug mode.
+     *
+     * @return array<string, string> path => namespace
+     */
+    private function getTwigPaths(ContainerBuilder $container): array
+    {
+        $paths = [];
+        if ($container->hasParameter('kernel.project_dir')) {
+            $overrideDir = $container->getParameter('kernel.project_dir') . '/' . self::TwigOverrideDir;
+            if ($container->fileExists($overrideDir, false)) {
+                $paths[$overrideDir] = self::TwigNamespace;
+            }
+        }
+        $paths[dirname(__DIR__, 2) . '/templates'] = self::TwigNamespace;
+
+        return $paths;
     }
 
     /**

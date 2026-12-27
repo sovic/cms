@@ -7,7 +7,6 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Contracts\Translation\TranslatorInterface;
-use Twig\Environment;
 use Sovic\Cms\Form\User\UserSettingsType;
 use Sovic\Cms\Form\User\UserSettingsNewPasswordType;
 use Sovic\Cms\User\UserFactoryInterface;
@@ -16,7 +15,6 @@ trait UserSettingsControllerTrait
 {
     #[Route('/user/settings', name: 'user:settings')]
     public function index(
-        Environment                 $twig,
         Request                     $request,
         TranslatorInterface         $t,
         UserFactoryInterface        $userFactory,
@@ -69,10 +67,7 @@ trait UserSettingsControllerTrait
             }
         }
 
-        $template = 'user/settings.html.twig';
-        if (!$twig->getLoader()->exists($template)) {
-            $template = '@CmsBundle/user/settings.html.twig';
-        }
+        $template = '@CmsBundle/user/settings.html.twig';
 
         $this->assign('user', $user->entity);
         $this->assign('user_settings_form_error', $userSettingsFormError);

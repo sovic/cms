@@ -40,9 +40,26 @@ sovic_cms:
 ## Templates
 
 Default templates are in `templates/user/` (`@CmsBundle/user/...`): pages, `emails/`, `forms/form-narrow.html.twig`,
-`macros/`, `base.html.twig`. The controller traits look for an app template first, with the same paths as before:
-`user/sign-in.html.twig`, `user/settings.html.twig`, `emails/sign-up.html.twig`, ... and fall back to
-`@CmsBundle/user/...`.
+`macros/`, `base.html.twig`. The controller traits always render `@CmsBundle/user/...`.
+
+To override a template, put a file with the same relative path into the app's `templates/bundles/CmsBundle/`:
+
+| Template                    | App override                                                    |
+|-----------------------------|-----------------------------------------------------------------|
+| sign in page                | `templates/bundles/CmsBundle/user/sign-in.html.twig`            |
+| settings page               | `templates/bundles/CmsBundle/user/settings.html.twig`           |
+| sign up e-mail              | `templates/bundles/CmsBundle/user/emails/sign-up.html.twig`     |
+| any other cms template      | `templates/bundles/CmsBundle/<path in vendor/sovic/cms/templates>` |
+
+- The bundle registers the `CmsBundle` Twig namespace itself (`SovicCmsExtension::prepend()`): first the override
+  folder (`SovicCmsExtension::TwigOverrideDir`, only when it exists), then the cms `templates/`. The first file found
+  wins. The app no longer needs `'%kernel.project_dir%/vendor/sovic/cms/templates': CmsBundle` in `twig.yaml`, a left
+  over entry does no harm.
+- Overriding works for every cms template, the admin ones too.
+- An override cannot extend the template it replaces (`{% extends '@CmsBundle/user/sign-in.html.twig' %}` in the
+  sign in override loads itself). Extend an app layout or another cms template.
+- The folder is registered when the container is built. In debug mode creating it rebuilds the container on the next
+  request, in prod run `cache:clear` after deploying a new override folder.
 
 ## Translations
 
@@ -101,7 +118,7 @@ The public pages do not reveal whether an e-mail has an account:
 | Page            | Unknown e-mail                                    | E-mail with an account                                      |
 |-----------------|---------------------------------------------------|-------------------------------------------------------------|
 | Sign in         | *Neplatný e-mail nebo heslo.*                     | wrong password: the same message                            |
-| Sign up         | account created, success flash                    | the same flash, the owner gets `emails/sign-up-account-exists.html.twig` (sign in + forgot password links) |
+| Sign up         | account created, success flash                    | the same flash, the owner gets `user/emails/sign-up-account-exists.html.twig` (sign in + forgot password links) |
 | Forgot password | `user.forgot_password.success`, no e-mail         | the same flash, the reset e-mail                            |
 
 - Sign in: `LoginFormAuthenticator` fails an unknown or deleted e-mail with `BadCredentialsException` (`Invalid
@@ -113,7 +130,7 @@ The public pages do not reveal whether an e-mail has an account:
   (`sovic_cms.user.email_verification`, the default) is sign up indistinguishable: without it a new account can sign in right
   away, an existing one cannot with the new password.
 - Forgot password: the same flash for every e-mail, deleted accounts get no e-mail.
-- Templates: the app overrides the notice e-mail with `templates/emails/sign-up-account-exists.html.twig`. Sign in
+- Templates: the app overrides the notice e-mail with `templates/bundles/CmsBundle/user/emails/sign-up-account-exists.html.twig`. Sign in
   and new password pages show `form_error` (`{% if form_error|default(null) %}`), an app template must render it too.
 - Timing: sending an e-mail takes time (SMTP), so a page that sends one answers more slowly than one that does not
   (forgot password with an unknown e-mail). Send e-mails asynchronously (Messenger, `Symfony\Component\Mailer\Messenger\SendEmailMessage`
@@ -156,15 +173,15 @@ send the victim's reset link (with the code) to another domain. The e-mail conte
 
 | E-mail                                   | Variables                                                       |
 |------------------------------------------|-----------------------------------------------------------------|
-| `emails/sign-up.html.twig`               | `email_verification_url` (and `email_verification_code`)        |
-| `emails/forgot-password.html.twig`       | `forgot_password_url` (and `forgot_password_code`)              |
-| `emails/sign-up-account-exists.html.twig`| `sign_in_url`, `forgot_password_url`                            |
+| `user/emails/sign-up.html.twig`          | `email_verification_url` (and `email_verification_code`)        |
+| `user/emails/forgot-password.html.twig`  | `forgot_password_url` (and `forgot_password_code`)              |
+| `user/emails/sign-up-account-exists.html.twig` | `sign_in_url`, `forgot_password_url`                            |
 
 - Set `sovic_cms.base_public_url` (e.g. `https://www.example.com`). Without it the generator falls back to the request
   host; then restrict `framework.trusted_hosts` to the app's domains.
 - App e-mail templates must use these variables instead of `url('user:verify-email', ...)` /
   `url('user:new-password', ...)`.
-- `absolute_url(asset(...))` (the logo in `emails/layout.html.twig`) still uses the request host, `trusted_hosts`
+- `absolute_url(asset(...))` (the logo in `user/emails/layout.html.twig`) still uses the request host, `trusted_hosts`
   covers it.
 
 ## App configuration
@@ -296,6 +313,18 @@ Check with `php bin/console debug:router | grep /user` that only the intended ro
     `sovic_cms.user.email_verification` / `sovic_cms.user.requires_activation` instead (see Configuration). An app
     controller that still assigns the property (e.g. `$this->requiresActivation = true;` in its constructor) gets no
     error, only a dynamic property deprecation, and the setting is ignored: remove the assignment.
+
+13. Template overrides moved: the traits no longer look for `templates/user/*.html.twig` / `templates/emails/*.html.twig`
+    in the app, those files are silently ignored (the cms default is rendered). Move them (see Templates):
+    `templates/user/x.html.twig` → `templates/bundles/CmsBundle/user/x.html.twig`,
+    `templates/emails/x.html.twig` → `templates/bundles/CmsBundle/user/emails/x.html.twig`. Only the user pages and
+    e-mails rendered by the traits move, other app templates in `templates/user/` stay. Known overrides:
+
+| App          | Files                                                                                         |
+|--------------|-----------------------------------------------------------------------------------------------|
+| kct          | `user/{sign-up,verify-email,sign-in,dashboard,forgot-password,new-password,settings}.html.twig`, `emails/sign-up.html.twig` |
+| ods-admin-v2 | `user/{sign-in,forgot-password}.html.twig`                                                    |
+| sovic        | `user/{sign-in,forgot-password,new-password}.html.twig`                                       |
 
 Form block prefixes (`sign_in`, `user_settings`, ...), URLs, command names and translation keys are unchanged.
 

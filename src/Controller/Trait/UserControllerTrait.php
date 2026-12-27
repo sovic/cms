@@ -18,7 +18,6 @@ use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Authentication\AuthenticationUtils;
 use Symfony\Contracts\Translation\TranslatorInterface;
-use Twig\Environment;
 use Sovic\Cms\Entity\User;
 use Sovic\Cms\Form\User\ForgotPasswordType;
 use Sovic\Cms\Form\User\NewPasswordType;
@@ -41,7 +40,6 @@ trait UserControllerTrait
     #[Route('/user/sign-up', name: 'user:sign-up')]
     public function signup(
         EntityManagerInterface      $em,
-        Environment                 $twig,
         MailerInterface             $mailer,
         RateLimiterFactoryInterface $userSignUpLimiter,
         RateLimiterFactoryInterface $userSignUpEmailLimiter,
@@ -55,10 +53,7 @@ trait UserControllerTrait
             return $this->redirectToRoute('user:dashboard');
         }
 
-        $template = 'user/sign-up.html.twig';
-        if (!$twig->getLoader()->exists($template)) {
-            $template = '@CmsBundle/user/sign-up.html.twig';
-        }
+        $template = '@CmsBundle/user/sign-up.html.twig';
 
         $form = $this->createForm(SignUpType::class);
         $form->handleRequest($request);
@@ -91,7 +86,7 @@ trait UserControllerTrait
             // (limited per e-mail, a rejected limit only skips the notice), deleted accounts get nothing
             $limit = $this->consumeRateLimit($userSignUpEmailLimiter, mb_strtolower(trim($email)));
             if ($limit->isAccepted() && $existingUser->entity->getDeletedAt() === null) {
-                $this->sendAccountExistsEmail($existingUser->entity->getEmail(), $mailer, $twig, $t, $userUrlGenerator);
+                $this->sendAccountExistsEmail($existingUser->entity->getEmail(), $mailer, $t, $userUrlGenerator);
             }
             // about the same time as a new sign-up, which hashes the password
             $passwordHasher->hashPassword(new User(), (string) $data['password']);
@@ -119,10 +114,7 @@ trait UserControllerTrait
             $user->setEmailVerified();
         }
 
-        $template = 'emails/sign-up.html.twig';
-        if (!$twig->getLoader()->exists($template)) {
-            $template = '@CmsBundle/user/emails/sign-up.html.twig';
-        }
+        $template = '@CmsBundle/user/emails/sign-up.html.twig';
         $email = $user->getRegistrationEmail($template, null, $verificationCode, $verificationUrl);
         $mailer->send($email);
 
@@ -173,14 +165,10 @@ trait UserControllerTrait
     private function sendAccountExistsEmail(
         string              $email,
         MailerInterface     $mailer,
-        Environment         $twig,
         TranslatorInterface $t,
         UserUrlGenerator    $userUrlGenerator,
     ): void {
-        $template = 'emails/sign-up-account-exists.html.twig';
-        if (!$twig->getLoader()->exists($template)) {
-            $template = '@CmsBundle/user/emails/sign-up-account-exists.html.twig';
-        }
+        $template = '@CmsBundle/user/emails/sign-up-account-exists.html.twig';
 
         $subject = $t->trans('user.sign_up.account_exists_email.subject', [], 'user-bundle');
         $message = new TemplatedEmail();
@@ -199,14 +187,10 @@ trait UserControllerTrait
     #[Route('/user/verify-email/{code}', name: 'user:verify-email', requirements: ['code' => '[A-Za-z0-9]{32}'])]
     public function verifyEmail(
         string               $code,
-        Environment          $twig,
         TranslatorInterface  $t,
         UserFactoryInterface $userFactory
     ): Response {
-        $template = 'user/verify-email.html.twig';
-        if (!$twig->getLoader()->exists($template)) {
-            $template = '@CmsBundle/user/verify-email.html.twig';
-        }
+        $template = '@CmsBundle/user/verify-email.html.twig';
 
         $user = $userFactory->loadByEmailVerificationCode($code);
         if (null === $user) {
@@ -231,13 +215,9 @@ trait UserControllerTrait
     #[Route('/user/sign-in', name: 'user:sign-in')]
     public function signIn(
         AuthenticationUtils $authenticationUtils,
-        Environment         $twig,
         TranslatorInterface $t
     ): Response {
-        $template = 'user/sign-in.html.twig';
-        if (!$twig->getLoader()->exists($template)) {
-            $template = '@CmsBundle/user/sign-in.html.twig';
-        }
+        $template = '@CmsBundle/user/sign-in.html.twig';
 
         if (null !== $this->getUser()) {
             return $this->redirectToRoute('user:dashboard');
@@ -270,18 +250,14 @@ trait UserControllerTrait
     }
 
     #[Route('/user/dashboard', name: 'user:dashboard')]
-    public function dashboard(
-        Environment $twig
-    ): Response {
+    public function dashboard(): Response
+    {
         // TODO authorization via route check
         if (null === $this->getUser()) {
             return $this->redirectToRoute('user:sign-in');
         }
 
-        $template = 'user/dashboard.html.twig';
-        if (!$twig->getLoader()->exists($template)) {
-            $template = '@CmsBundle/user/dashboard.html.twig';
-        }
+        $template = '@CmsBundle/user/dashboard.html.twig';
 
         $this->assign('user', $this->getUser());
 
@@ -293,7 +269,6 @@ trait UserControllerTrait
      */
     #[Route('/user/forgot-password', name: 'user:forgot-password')]
     public function forgotPassword(
-        Environment                 $twig,
         MailerInterface             $mailer,
         RateLimiterFactoryInterface $userForgotPasswordLimiter,
         RateLimiterFactoryInterface $userForgotPasswordEmailLimiter,
@@ -306,10 +281,7 @@ trait UserControllerTrait
             return $this->redirectToRoute('user:dashboard');
         }
 
-        $template = 'user/forgot-password.html.twig';
-        if (!$twig->getLoader()->exists($template)) {
-            $template = '@CmsBundle/user/forgot-password.html.twig';
-        }
+        $template = '@CmsBundle/user/forgot-password.html.twig';
 
         $form = $this->createForm(ForgotPasswordType::class);
         $form->handleRequest($request);
@@ -336,10 +308,7 @@ trait UserControllerTrait
                 $code = $user->createForgotPasswordCode();
                 $url = $userUrlGenerator->generate('user:new-password', ['code' => $code]);
 
-                $template = 'emails/forgot-password.html.twig';
-                if (!$twig->getLoader()->exists($template)) {
-                    $template = '@CmsBundle/user/emails/forgot-password.html.twig';
-                }
+                $template = '@CmsBundle/user/emails/forgot-password.html.twig';
                 $email = $user->getForgotPasswordEmail($code, $url, $template);
                 $mailer->send($email);
             }
@@ -355,7 +324,6 @@ trait UserControllerTrait
     #[Route('/user/new-password/{code}', name: 'user:new-password', requirements: ['code' => '[A-Za-z0-9]{32}'])]
     public function newPassword(
         string                      $code,
-        Environment                 $twig,
         Request                     $request,
         TranslatorInterface         $t,
         UserFactoryInterface        $userFactory,
@@ -365,10 +333,7 @@ trait UserControllerTrait
             return $this->redirectToRoute('user:dashboard');
         }
 
-        $template = 'user/new-password.html.twig';
-        if (!$twig->getLoader()->exists($template)) {
-            $template = '@CmsBundle/user/new-password.html.twig';
-        }
+        $template = '@CmsBundle/user/new-password.html.twig';
 
         $user = $userFactory->loadByForgotPasswordCode($code);
 
