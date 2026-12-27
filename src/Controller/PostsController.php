@@ -15,7 +15,7 @@ use Symfony\Component\Routing\RouterInterface;
 
 class PostsController extends ProjectBaseController
 {
-    private const PER_PAGE = 8;
+    private const int PerPage = 9;
 
     use DownloadTrait;
     use PostsControllerTrait;
@@ -45,7 +45,7 @@ class PostsController extends ProjectBaseController
     )]
     public function index(int $pageNr): Response
     {
-        $perPage = $this->settings->get('posts', 'per_page', 9);
+        $perPage = $this->settings->get('posts', 'per_page', self::PerPage);
 
         $response = $this->loadPostIndex($pageNr, $perPage);
 
@@ -62,7 +62,7 @@ class PostsController extends ProjectBaseController
     )]
     public function tag(string $tagName, int $pageNr): Response
     {
-        $perPage = $this->settings->get('posts', 'per_page', 9);
+        $perPage = $this->settings->get('posts', 'per_page', self::PerPage);
 
         $response = $this->loadPostTagIndex($tagName, $pageNr, $perPage);
 
@@ -79,7 +79,7 @@ class PostsController extends ProjectBaseController
     )]
     public function monthlyArchive(int $year, int $month, int $pageNr): Response
     {
-        $perPage = $this->settings->get('posts', 'per_page', 9);
+        $perPage = $this->settings->get('posts', 'per_page', self::PerPage);
 
         $this->loadMonthlyArchive($year, $month, $pageNr, $perPage);
 

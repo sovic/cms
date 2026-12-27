@@ -9,7 +9,7 @@ use Sovic\Cms\Tag\TagColor;
 final class TagColorTest extends TestCase
 {
     // card, badge-light-primary and badge-light backgrounds, light and dark theme
-    private const Backgrounds = ['#ffffff', '#e9f3ff', '#f9f9f9', '#15171c', '#172331', '#1b1c22'];
+    private const array Backgrounds = ['#ffffff', '#e9f3ff', '#f9f9f9', '#15171c', '#172331', '#1b1c22'];
 
     public function testPaletteIsVisibleOnAdminBackgrounds(): void
     {

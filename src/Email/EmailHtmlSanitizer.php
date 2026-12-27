@@ -16,12 +16,12 @@ class EmailHtmlSanitizer
     /**
      * Max image width in px, the email layout is 600px wide (templates/email/default.html.twig).
      */
-    public const MaxImageWidth = 600;
+    public const int MaxImageWidth = 600;
 
     /**
      * Allowed elements with their allowed attributes.
      */
-    private const AllowedElements = [
+    private const array AllowedElements = [
         'a' => ['class', 'href', 'rel', 'target', 'title'],
         'br' => [],
         'h1' => [],
@@ -43,7 +43,7 @@ class EmailHtmlSanitizer
     /**
      * Elements renamed to an allowed element.
      */
-    private const RenamedElements = [
+    private const array RenamedElements = [
         'b' => 'strong',
         'em' => 'i',
     ];
@@ -51,7 +51,7 @@ class EmailHtmlSanitizer
     /**
      * Elements removed including their content.
      */
-    private const RemovedElements = [
+    private const array RemovedElements = [
         'base',
         'button',
         'embed',
@@ -79,7 +79,7 @@ class EmailHtmlSanitizer
      * CSS properties allowed in a style attribute (sanitizeStyle()): spacing, colors, text and borders.
      * No url(), positioning or display tricks (remote resources, hidden content, overlays).
      */
-    private const AllowedStyleProperties = [
+    private const array AllowedStyleProperties = [
         'background-color',
         'border',
         'border-bottom',
@@ -114,7 +114,7 @@ class EmailHtmlSanitizer
     /**
      * CSS functions allowed in style values (colors only).
      */
-    private const AllowedStyleFunctions = [
+    private const array AllowedStyleFunctions = [
         'hsl',
         'hsla',
         'rgb',
@@ -124,12 +124,12 @@ class EmailHtmlSanitizer
     /**
      * Allowed link classes, used by the editor and EmailTheme (CTA button).
      */
-    private const AllowedLinkClasses = [
+    private const array AllowedLinkClasses = [
         'ext_link',
         'int_cta_link',
     ];
 
-    private const RootId = 'sovic-cms-email-root';
+    private const string RootId = 'sovic-cms-email-root';
 
     public function sanitize(string $html): string
     {

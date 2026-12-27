@@ -12,7 +12,7 @@ use Symfony\Component\Routing\Attribute\Route;
 
 class PageController extends AbstractBaseApiController
 {
-    private const ToggleableFields = [
+    private const array ToggleableFields = [
         'is_public',
         'is_in_sitemap',
         'has_toc',

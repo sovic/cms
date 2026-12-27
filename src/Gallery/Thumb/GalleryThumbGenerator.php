@@ -22,7 +22,7 @@ use Throwable;
  */
 final class GalleryThumbGenerator
 {
-    private const LockTtl = 600;
+    private const int LockTtl = 600;
 
     public function __construct(
         private readonly EntityManagerInterface $entityManager,

@@ -9,7 +9,7 @@ use Symfony\Component\Cache\Adapter\ArrayAdapter;
 
 final class ComponentLibraryLoaderTest extends TestCase
 {
-    private const Dir = __DIR__ . '/fixtures/components';
+    private const string Dir = __DIR__ . '/fixtures/components';
 
     public function testLoadsComponentsSortedByName(): void
     {

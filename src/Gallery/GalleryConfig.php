@@ -11,7 +11,7 @@ final readonly class GalleryConfig
     /**
      * Default max file size, same as the previous fixed Dropzone limit.
      */
-    public const DefaultMaxFileSize = 32 * 1024 * 1024;
+    public const int DefaultMaxFileSize = 32 * 1024 * 1024;
 
     /**
      * @param int|null $maxFileSize max size of one file in bytes, null = no limit

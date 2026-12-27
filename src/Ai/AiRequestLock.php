@@ -16,7 +16,7 @@ class AiRequestLock
     /**
      * Seconds, must outlive the longest possible request (see AnthropicClientFactory::Timeout).
      */
-    public const Ttl = 200;
+    public const int Ttl = 200;
 
     public function __construct(
         private readonly ?CacheItemPoolInterface $cache = null,

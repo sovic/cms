@@ -9,21 +9,21 @@ use Sovic\Cms\User\UserEntityInterface;
  */
 readonly class AiMetadataAssistant
 {
-    public const Fields = ['title', 'description', 'keywords'];
+    public const array Fields = ['title', 'description', 'keywords'];
 
-    public const TitleMaxLength = 60;
-    public const DescriptionMaxLength = 155;
-    public const KeywordsMax = 5;
+    public const int TitleMaxLength = 60;
+    public const int DescriptionMaxLength = 155;
+    public const int KeywordsMax = 5;
 
     /**
      * Characters of plain text content sent to the model, the beginning is enough for metadata.
      */
-    private const ContentMaxLength = 3000;
+    private const int ContentMaxLength = 3000;
 
     /**
      * Database column length of all meta fields.
      */
-    private const ColumnLength = 255;
+    private const int ColumnLength = 255;
 
     public function __construct(
         private AiJsonCompletion $completion,

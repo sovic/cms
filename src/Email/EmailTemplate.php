@@ -20,21 +20,21 @@ class EmailTemplate extends AbstractEntityModel implements GalleryConfigurableMo
 {
     use GalleryModelTrait;
 
-    public const GalleryModelName = 'email';
-    public const AttachmentsGalleryName = 'attachments';
+    public const string GalleryModelName = 'email';
+    public const string AttachmentsGalleryName = 'attachments';
 
     /**
      * Body images are linked from the email, keep them light for mail clients and mobile data.
      */
-    public const ImagesMaxFiles = 10;
-    public const ImagesMaxFileSize = 1024 * 1024; // 1 MB
+    public const int ImagesMaxFiles = 10;
+    public const int ImagesMaxFileSize = 1024 * 1024; // 1 MB
 
     /**
      * Attachments are sent with every email: 5 × 3 MB is ~20 MB after base64 encoding, under the common 25 MB
      * message limit (Gmail, Outlook.com).
      */
-    public const AttachmentsMaxFiles = 5;
-    public const AttachmentsMaxFileSize = 3 * 1024 * 1024; // 3 MB
+    public const int AttachmentsMaxFiles = 5;
+    public const int AttachmentsMaxFileSize = 3 * 1024 * 1024; // 3 MB
 
     public function getId(): int
     {

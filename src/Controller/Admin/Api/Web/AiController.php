@@ -23,14 +23,14 @@ class AiController extends AbstractBaseApiController
 {
     use AiApiTrait;
 
-    private const MaxMessageLength = 20000;
+    private const int MaxMessageLength = 20000;
 
     /**
      * Raw HTML of the metadata request content, only its beginning is sent to the model.
      */
-    private const MaxContentLength = 500000;
+    private const int MaxContentLength = 500000;
 
-    private const SettingToggleableFields = [
+    private const array SettingToggleableFields = [
         'has_api_key',
         'is_enabled',
     ];

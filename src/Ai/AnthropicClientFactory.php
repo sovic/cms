@@ -18,7 +18,7 @@ class AnthropicClientFactory
      *
      * Each layer above this one must allow more time, see README (PHP, PHP-FPM, nginx).
      */
-    public const Timeout = 150;
+    public const int Timeout = 150;
 
     public function create(string $apiKey): Client
     {

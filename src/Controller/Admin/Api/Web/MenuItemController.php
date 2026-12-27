@@ -16,7 +16,7 @@ class MenuItemController extends AbstractBaseApiController
 {
     use JsonResponseTrait;
 
-    private const ToggleableFields = [
+    private const array ToggleableFields = [
         'is_public',
     ];
 

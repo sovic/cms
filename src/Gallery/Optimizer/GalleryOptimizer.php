@@ -28,9 +28,9 @@ final class GalleryOptimizer
     /**
      * Admin setting (group gallery, type bool), overrides sovic_cms.gallery.optimizer.keep_exif.
      */
-    public const KeepExifSettingKey = 'optimizer_keep_exif';
+    public const string KeepExifSettingKey = 'optimizer_keep_exif';
 
-    private const LockTtl = 600;
+    private const int LockTtl = 600;
 
     public function __construct(
         private readonly EntityManagerInterface $entityManager,

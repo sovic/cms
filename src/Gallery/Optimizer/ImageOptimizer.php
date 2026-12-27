@@ -19,12 +19,12 @@ use Throwable;
  */
 final class ImageOptimizer
 {
-    public const Tools = ['jpegoptim', 'pngquant', 'optipng', 'gifsicle'];
+    public const array Tools = ['jpegoptim', 'pngquant', 'optipng', 'gifsicle'];
 
     /**
      * Extension => Imagick format.
      */
-    private const Formats = [
+    private const array Formats = [
         'jpg' => 'JPEG',
         'jpeg' => 'JPEG',
         'png' => 'PNG',
@@ -32,12 +32,12 @@ final class ImageOptimizer
         'gif' => 'GIF',
     ];
 
-    private const ProcessTimeout = 120;
+    private const int ProcessTimeout = 120;
 
     /**
      * PHP-FPM clears the environment (clear_env), PATH may be empty there.
      */
-    private const BinaryDirs = ['/usr/local/bin', '/usr/bin', '/bin'];
+    private const array BinaryDirs = ['/usr/local/bin', '/usr/bin', '/bin'];
 
     private readonly ImageOptimizerConfig $config;
 

@@ -10,7 +10,7 @@ use Sovic\Cms\Ai\Dto\EmailContext;
  */
 class EmailPromptBuilder
 {
-    public const SubjectMaxLength = 200;
+    public const int SubjectMaxLength = 200;
 
     public function buildSystemPrompt(): string
     {

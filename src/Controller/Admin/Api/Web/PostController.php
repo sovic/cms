@@ -11,7 +11,7 @@ use Symfony\Component\Routing\Attribute\Route;
 
 class PostController extends AbstractBaseApiController
 {
-    private const ToggleableFields = [
+    private const array ToggleableFields = [
         'is_private',
         'is_public',
     ];

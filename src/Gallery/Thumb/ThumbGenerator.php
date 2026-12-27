@@ -18,7 +18,7 @@ final class ThumbGenerator
     /**
      * Extension => Imagick format.
      */
-    private const Formats = [
+    private const array Formats = [
         'jpg' => 'JPEG',
         'jpeg' => 'JPEG',
         'png' => 'PNG',

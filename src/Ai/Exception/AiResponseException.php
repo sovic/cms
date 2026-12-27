@@ -6,9 +6,9 @@ use Throwable;
 
 class AiResponseException extends AiException
 {
-    public const Refusal = 'refusal';
-    public const Truncated = 'truncated';
-    public const InvalidResponse = 'invalid_response';
+    public const string Refusal = 'refusal';
+    public const string Truncated = 'truncated';
+    public const string InvalidResponse = 'invalid_response';
 
     public function __construct(
         public readonly string $reason,

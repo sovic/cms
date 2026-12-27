@@ -13,11 +13,11 @@ use Throwable;
  */
 class AiProviderException extends AiException
 {
-    public const Authentication = 'authentication';
-    public const RateLimit = 'rate_limit';
-    public const Overloaded = 'overloaded';
-    public const Connection = 'connection';
-    public const Other = 'other';
+    public const string Authentication = 'authentication';
+    public const string RateLimit = 'rate_limit';
+    public const string Overloaded = 'overloaded';
+    public const string Connection = 'connection';
+    public const string Other = 'other';
 
     public function __construct(
         public readonly string $kind,

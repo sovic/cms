@@ -12,7 +12,7 @@ use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
 #[AutoconfigureTag(self::Tag)]
 interface GalleryModelProviderInterface
 {
-    public const Tag = 'sovic_cms.gallery_model_provider';
+    public const string Tag = 'sovic_cms.gallery_model_provider';
 
     /**
      * Gallery model name this provider loads, same as GalleryModelInterface::getGalleryModelName().

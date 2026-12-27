@@ -11,5 +11,5 @@ abstract class AbstractBaseApiController extends AdminBaseController
     use JsonRequestTrait;
     use JsonResponseTrait;
 
-    protected const DateFormat = 'Y-m-d H:i:s';
+    protected const string DateFormat = 'Y-m-d H:i:s';
 }

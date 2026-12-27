@@ -14,8 +14,8 @@ use Sovic\Cms\User\UserEntityInterface;
  */
 readonly class AiEmailAssistant
 {
-    private const Effort = 'low';
-    private const MaxTokens = 8000;
+    private const string Effort = 'low';
+    private const int MaxTokens = 8000;
 
     public function __construct(
         private AiJsonCompletion   $completion,

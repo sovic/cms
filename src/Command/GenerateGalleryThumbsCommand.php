@@ -20,7 +20,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 )]
 class GenerateGalleryThumbsCommand extends Command
 {
-    private const ChunkSize = 20;
+    private const int ChunkSize = 20;
 
     public function __construct(
         private readonly EntityManagerInterface $entityManager,

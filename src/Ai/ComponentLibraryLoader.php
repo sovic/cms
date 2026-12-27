@@ -13,11 +13,11 @@ use Symfony\Contracts\Cache\CacheInterface;
  */
 class ComponentLibraryLoader
 {
-    public const MaxFiles = 100;
-    public const MaxFileBytes = 65536;
-    public const MaxTotalBytes = 524288;
+    public const int MaxFiles = 100;
+    public const int MaxFileBytes = 65536;
+    public const int MaxTotalBytes = 524288;
 
-    private const Extensions = ['html', 'htm'];
+    private const array Extensions = ['html', 'htm'];
 
     public function __construct(
         #[Autowire('%ai_components_dir%')] private readonly ?string   $componentsDir,

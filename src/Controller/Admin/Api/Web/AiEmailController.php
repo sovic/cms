@@ -23,12 +23,12 @@ class AiEmailController extends AbstractBaseApiController
 {
     use AiApiTrait;
 
-    private const MaxMessageLength = 20000;
+    private const int MaxMessageLength = 20000;
 
     /**
      * Raw HTML of the current body and the last draft, each.
      */
-    private const MaxContentLength = 200000;
+    private const int MaxContentLength = 200000;
 
     public function __construct(
         EntityManagerInterface                  $entityManager,

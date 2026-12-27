@@ -12,7 +12,7 @@ use DOMXPath;
  */
 class HtmlSanitizer
 {
-    private const RemovedElements = [
+    private const array RemovedElements = [
         'base',
         'embed',
         'form',
@@ -31,12 +31,12 @@ class HtmlSanitizer
     /**
      * Elements removed while their children are kept.
      */
-    private const UnwrappedElements = [
+    private const array UnwrappedElements = [
         'html',
         'body',
     ];
 
-    private const UrlAttributes = [
+    private const array UrlAttributes = [
         'action',
         'formaction',
         'href',

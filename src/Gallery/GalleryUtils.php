@@ -7,7 +7,7 @@ use Sovic\Cms\Migration\StorageMigration;
 
 final class GalleryUtils
 {
-    public const ImageExtensions = ['jpg', 'jpeg', 'png', 'gif', 'webp'];
+    public const array ImageExtensions = ['jpg', 'jpeg', 'png', 'gif', 'webp'];
 
     public static function isImageExtension(?string $extension): bool
     {

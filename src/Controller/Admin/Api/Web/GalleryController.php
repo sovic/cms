@@ -30,7 +30,7 @@ class GalleryController extends AdminBaseController
     use JsonRequestTrait;
     use JsonResponseTrait;
 
-    private const ToggleableFields = [
+    private const array ToggleableFields = [
         'is_download_enabled',
     ];
 

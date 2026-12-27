@@ -24,8 +24,8 @@ class Post extends AbstractEntityModel implements GalleryModelInterface
     use GalleryModelTrait;
     use PrivateSlugTrait;
 
-    public const PrivateSlugLength = 32;
-    public const SecretLength = 10;
+    public const int PrivateSlugLength = 32;
+    public const int SecretLength = 10;
 
     public function getId(): int
     {
