@@ -59,6 +59,12 @@ class SovicCmsExtension extends Extension implements PrependExtensionInterface
             'limit' => 3,
             'interval' => '1 hour',
         ],
+        // password change in the settings (checks the current password, sends an e-mail), per user id
+        'user_password_change' => [
+            'policy' => 'sliding_window',
+            'limit' => 5,
+            'interval' => '15 minutes',
+        ],
     ];
 
     // Twig namespace of the bundle templates (templates/), @CmsBundle/...

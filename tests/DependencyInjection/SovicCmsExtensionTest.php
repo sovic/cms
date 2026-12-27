@@ -27,6 +27,7 @@ final class SovicCmsExtensionTest extends TestCase
                 'user_sign_up_email',
                 'user_forgot_password',
                 'user_forgot_password_email',
+                'user_password_change',
             ],
             array_keys($framework['rate_limiter']),
         );

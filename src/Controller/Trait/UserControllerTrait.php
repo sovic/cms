@@ -130,7 +130,7 @@ trait UserControllerTrait
         }
 
         $template = '@CmsBundle/user/emails/sign-up.html.twig';
-        $email = $user->getRegistrationEmail($template, null, $verificationCode, $verificationUrl);
+        $email = $user->getRegistrationEmail($template, $verificationCode, $verificationUrl);
         $mailer->send($email);
 
         if (!$emailVerificationEnabled) {
@@ -238,7 +238,8 @@ trait UserControllerTrait
     ): Response {
         $template = '@CmsBundle/user/sign-in.html.twig';
 
-        if (null !== $this->getUser()) {
+        // a user signed in by a remember-me cookie only may sign in again (the settings require it)
+        if ($this->isGranted('IS_AUTHENTICATED_FULLY')) {
             return $this->redirectToRoute('user:dashboard');
         }
 
@@ -350,10 +351,12 @@ trait UserControllerTrait
     #[Route('/user/new-password/{code}', name: 'user:new-password', requirements: ['code' => '[A-Za-z0-9]{32}'])]
     public function newPassword(
         string                      $code,
+        MailerInterface             $mailer,
         Request                     $request,
         TranslatorInterface         $t,
         UserFactoryInterface        $userFactory,
-        UserPasswordHasherInterface $passwordHasher
+        UserPasswordHasherInterface $passwordHasher,
+        UserUrlGenerator            $userUrlGenerator,
     ): Response {
         if (null !== $this->getUser()) {
             return $this->redirectToRoute('user:dashboard');
@@ -371,6 +374,17 @@ trait UserControllerTrait
             // single use, the code is cleared together with the new password
             $user->clearForgotPasswordCode();
             $user->setEmailVerified();
+
+            // notice to the owner; the password is already changed, a failed e-mail does not undo it
+            $email = $user->getPasswordChangedEmail(
+                $userUrlGenerator->generate('user:forgot-password'),
+                '@CmsBundle/user/emails/password-changed.html.twig',
+            );
+            try {
+                $mailer->send($email);
+            } catch (TransportExceptionInterface) {
+                // the reset stays, the user signs in with the new password
+            }
 
             $this->addFlash('success', $t->trans('user.new_password.success', [], 'user-bundle'));
 

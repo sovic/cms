@@ -39,10 +39,13 @@ interface UserModelInterface
 
     public function getRegistrationEmail(
         string  $template,
-        ?string $password = null,
         ?string $verificationCode = null,
         ?string $verificationUrl = null,
     ): Email;
 
     public function getForgotPasswordEmail(string $code, string $url, string $template): Email;
+
+    public function getSetPasswordEmail(string $code, string $url, string $template): Email;
+
+    public function getPasswordChangedEmail(string $forgotPasswordUrl, string $template): Email;
 }

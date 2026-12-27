@@ -153,6 +153,7 @@ package). The bundle declares the limiters (`SovicCmsExtension::UserRateLimiters
 | `user_sign_up_email`         | `UserControllerTrait::signup()`         | e-mail with an account (notice e-mail only) | 3 / 1 hour     |
 | `user_forgot_password`       | `UserControllerTrait::forgotPassword()` | client IP                                   | 10 / 1 hour    |
 | `user_forgot_password_email` | `UserControllerTrait::forgotPassword()` | e-mail (also unknown ones)                  | 3 / 1 hour     |
+| `user_password_change`       | `UserSettingsControllerTrait::index()`  | user id (password change only)              | 5 / 15 minutes |
 
 - Sign in: both limits are checked before the password, every attempt counts. A rejected attempt fails with
   `TooManyLoginAttemptsAuthenticationException`, shown on the sign-in page as *Příliš mnoho neúspěšných pokusů o
@@ -160,7 +161,66 @@ package). The bundle declares the limiters (`SovicCmsExtension::UserRateLimiters
   that IP + e-mail, `user_sign_in_ip` is not reset.
 - Sign up / forgot password: only submitted valid forms count, the page itself does not. A rejected request shows the
   error flash `user.sign_up.rate_limit_exceeded` / `user.forgot_password.rate_limit_exceeded` (`user-bundle` domain).
+- Password change (settings): every submitted valid form counts, before the current password is checked (a signed in
+  session cannot guess the current password). A rejected attempt shows `user.settings.rate_limit_exceeded` at the form.
 - E-mails are lowercased and trimmed, keys are hashed (`sha1`) before they become cache keys.
+
+## Passwords and e-mails
+
+No e-mail contains a password, e-mails carry links:
+
+| E-mail             | Method (`Sovic\Cms\User\User`)         | Template (`@CmsBundle/user/emails/`) | Sent by                                     |
+|--------------------|-------------------------------------------|--------------------------------------|---------------------------------------------|
+| sign up            | `getRegistrationEmail()`                  | `sign-up.html.twig`                  | sign up (verification link, if on)          |
+| forgot password    | `getForgotPasswordEmail()`                | `forgot-password.html.twig`          | forgot password                             |
+| set password       | `getSetPasswordEmail()`                   | `set-password.html.twig`             | the app (account created / reset by admin)  |
+| password changed   | `getPasswordChangedEmail()`               | `password-changed.html.twig`         | settings password change, new password page |
+
+- `getRegistrationEmail()` no longer takes a password (the `$password` argument and the `user.sign_up.email.password`
+  key are removed). `getNewPasswordEmail($password)` and `emails/new-password.html.twig` are removed.
+- An account created or a password reset by an administrator: create a code and send the set password link, the
+  user chooses the password. The link is a forgot password link, valid `UserCode::ForgotPasswordLifetime` (1 hour);
+  after that the user asks for a new one on the forgot password page:
+
+```php
+$code = $user->createForgotPasswordCode();
+$url = $userUrlGenerator->generate('user:new-password', ['code' => $code]);
+$mailer->send($user->getSetPasswordEmail($code, $url));
+```
+
+- The *password changed* notice goes to the owner after every change, with a link to the forgot password page for a
+  change they did not make. A failed notice does not undo the change (`TransportExceptionInterface` is caught).
+- E-mail templates escape every value (Twig autoescape), no translated text with parameters is rendered with `|raw`.
+
+## Settings
+
+- The settings page needs a full sign in: a user signed in only by a remember-me cookie is sent to the sign in page
+  (`user.settings.full_sign_in_required`) and back to the settings afterwards (target path of the firewall). The sign
+  in page is therefore open to remembered users, a fully signed in user is still redirected to the dashboard.
+- Password change: the current password, the rate limit (`user_password_change`), then the new password. Other
+  sessions and remember-me cookies of the user end (Symfony compares the password hash), the current session stays.
+  A pending forgot password link is cleared and the owner gets the *password changed* notice.
+
+## Logout
+
+The logout links use `logout_path()`, the logout URL of the current firewall, with a CSRF token when the firewall
+asks for one. Turn it on in every app, so another site cannot sign users out with a link or an image:
+
+```yaml
+# config/packages/security.yaml
+security:
+  firewalls:
+    main:
+      logout:
+        path: user:logout
+        enable_csrf: true
+```
+
+- `logout_path()` needs a firewall with `logout` on the page, it throws on a page outside a firewall (the user pages
+  and the admin are inside one). A template that renders the link elsewhere passes the firewall name:
+  `logout_path('main')`.
+- An app template with its own logout link uses `logout_path()` too, `path('user:logout')` has no token and is
+  rejected once `enable_csrf` is on.
 
 Nothing is needed in the app. To change a limit, declare the limiter with the same name in the app, the app config
 wins over the prepended one:
@@ -456,6 +516,17 @@ Check with `php bin/console debug:router | grep /user` that only the intended ro
     have `remember_me_parameter: sign_in[remember]`; ods-admin-v2 shows the checkbox without it, so the checkbox does
     nothing there — add the parameter, or set `remember_me: hidden`. The checkbox used to be always shown and checked
     (the default `checked` keeps that).
+
+17. Passwords, settings and logout (see Passwords and e-mails, Settings, Logout):
+    - `getRegistrationEmail($template, $password, $code, $url)` is now `getRegistrationEmail($template, $code, $url)`;
+      `getNewPasswordEmail()` and `emails/new-password.html.twig` are removed, use `getSetPasswordEmail()`.
+    - `UserSettingsControllerTrait::index()` and `UserControllerTrait::newPassword()` take more autowired arguments
+      (mailer, `UserUrlGenerator`, `Security`, the `user_password_change` limiter). An app that overrides them keeps
+      the full sign in check, the rate limit and the notice.
+    - Set `logout.enable_csrf: true` on the firewall and replace `path('user:logout')` / `path('user_logout')` in app
+      templates with `logout_path()`.
+    - kct: the admin user detail stores `$data['new_password']` with `$entity->setPassword()` unhashed
+      (`src/Controller/Admin/UserController.php`), hash it with `UserPasswordHasherInterface::hashPassword()`.
 
 Form block prefixes (`sign_in`, `user_settings`, ...), URLs, command names and translation keys are unchanged.
 

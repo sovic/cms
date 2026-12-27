@@ -12,11 +12,5 @@
                 {{ 'user.sign_up.email.button'|trans({}, 'user-bundle') }}
             </a>
         </p>
-    {% else %}
-        {% if password %}
-            <p style="{{ text_style }}">
-                {{ 'user.sign_up.email.password'|trans({'%password%': password}, 'user-bundle') }}
-            </p>
-        {% endif %}
     {% endif %}
 {% endblock %}

@@ -119,12 +119,13 @@ class User extends AbstractEntityModel implements UserModelInterface
     }
 
     /**
+     * No password in the e-mail: the user chose it, an account created for someone gets getSetPasswordEmail().
+     *
      * @param string|null $verificationCode plain code from createEmailVerificationCode(), null without verification
      * @param string|null $verificationUrl absolute link with the code (UserUrlGenerator), null without verification
      */
     public function getRegistrationEmail(
         string  $template = '@CmsBundle/user/emails/sign-up.html.twig',
-        ?string $password = null,
         ?string $verificationCode = null,
         ?string $verificationUrl = null,
     ): Email {
@@ -140,7 +141,6 @@ class User extends AbstractEntityModel implements UserModelInterface
                 'email_verification_code' => $isVerified ? null : $verificationCode,
                 'email_verification_url' => $isVerified ? null : $verificationUrl,
                 'expiration_date' => $entity->getCreatedAt()->modify('+' . UserCode::EmailVerificationLifetime),
-                'password' => $password,
                 'subject' => $subject,
                 'recipients' => [$entity->getEmail()],
             ]);
@@ -175,19 +175,59 @@ class User extends AbstractEntityModel implements UserModelInterface
             ]);
     }
 
-    public function getNewPasswordEmail(
-        string $password,
-        string $template = '@CmsBundle/user/emails/new-password.html.twig',
+    /**
+     * Link to set a password, for an account an administrator created or a password an administrator reset; the
+     * password itself is never e-mailed. The link is a forgot password link (user:new-password), it expires after
+     * UserCode::ForgotPasswordLifetime, then the user asks for a new one on the forgot password page.
+     *
+     * @param string $code plain code from createForgotPasswordCode()
+     * @param string $url absolute link with the code (UserUrlGenerator, route user:new-password)
+     */
+    public function getSetPasswordEmail(
+        string $code,
+        string $url,
+        string $template = '@CmsBundle/user/emails/set-password.html.twig',
     ): Email {
         $entity = $this->entity;
+        $createdAt = $entity->getForgotPasswordCodeCreatedAt();
+        if ($createdAt === null) {
+            throw new LogicException('Forgot password code is not set');
+        }
+        $subject = $this->translator->trans('user.set_password.email.subject', [], 'user-bundle');
 
         return (new TemplatedEmail())
             ->addTo($entity->getEmail())
             ->htmlTemplate($template)
-            ->subject($this->translator->trans('user.new_password.email.subject', [], 'user-bundle'))
+            ->subject($subject)
             ->context([
-                'password' => $password,
-                'subject' => $this->translator->trans('user.new_password.email.subject', [], 'user-bundle'),
+                'expiration_date' => $createdAt->modify('+' . UserCode::ForgotPasswordLifetime),
+                'set_password_code' => $code,
+                'set_password_url' => $url,
+                'subject' => $subject,
+                'recipients' => [$entity->getEmail()],
+            ]);
+    }
+
+    /**
+     * Notice after the password was changed (settings, reset link), so the owner notices a change they did not make.
+     *
+     * @param string $forgotPasswordUrl absolute link to user:forgot-password (UserUrlGenerator)
+     */
+    public function getPasswordChangedEmail(
+        string $forgotPasswordUrl,
+        string $template = '@CmsBundle/user/emails/password-changed.html.twig',
+    ): Email {
+        $entity = $this->entity;
+        $subject = $this->translator->trans('user.password_changed.email.subject', [], 'user-bundle');
+
+        return (new TemplatedEmail())
+            ->addTo($entity->getEmail())
+            ->htmlTemplate($template)
+            ->subject($subject)
+            ->context([
+                'changed_at' => new DateTimeImmutable(),
+                'forgot_password_url' => $forgotPasswordUrl,
+                'subject' => $subject,
                 'recipients' => [$entity->getEmail()],
             ]);
     }

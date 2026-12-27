@@ -100,10 +100,6 @@
         <source>user.sign_up.email.expire_info</source>
         <target>(tento odkaz je platný do %expiration%)</target>
       </trans-unit>
-      <trans-unit id="user.sign_up.email.password">
-        <source>user.sign_up.email.password</source>
-        <target>Heslo k Vašemu účtu: %password%</target>
-      </trans-unit>
       <trans-unit id="user.sign_up.email.subject">
         <source>user.sign_up.email.subject</source>
         <target>Účet vytvořen</target>
@@ -360,18 +356,6 @@
         <source>user.password.form.send_email</source>
         <target>Poslat email s odkazem pro nastavení hesla</target>
       </trans-unit>
-      <trans-unit id="user.new_password.email.subject">
-        <source>user.new_password.email.subject</source>
-        <target>Nový email pro váš účet</target>
-      </trans-unit>
-      <trans-unit id="user.new_password.email.heading">
-        <source>user.new_password.email.heading</source>
-        <target>Nastavili jsme Vám nové heslo</target>
-      </trans-unit>
-      <trans-unit id="user.new_password.email.text">
-        <source>user.new_password.email.text</source>
-        <target>Vaše nové heslo: &lt;strong&gt;{password}&lt;/strong&gt;</target>
-      </trans-unit>
       <trans-unit id="user.api_token.form.submit">
         <source>user.api_token.form.submit</source>
         <target>Generovat API token, pokud už token existuje, starý zneplatní a vygeneruje nový!</target>
@@ -387,6 +371,54 @@
       <trans-unit id="user.edit.form.display_name">
         <source>user.edit.form.display_name</source>
         <target>Zobrazované jméno</target>
+      </trans-unit>
+      <trans-unit id="user.set_password.email.subject">
+        <source>user.set_password.email.subject</source>
+        <target>Nastavení hesla k účtu</target>
+      </trans-unit>
+      <trans-unit id="user.set_password.email.heading">
+        <source>user.set_password.email.heading</source>
+        <target>Nastavte si heslo</target>
+      </trans-unit>
+      <trans-unit id="user.set_password.email.text">
+        <source>user.set_password.email.text</source>
+        <target>Pro váš účet je připravené nastavení hesla. Heslo si zvolíte po kliknutí na následující odkaz.</target>
+      </trans-unit>
+      <trans-unit id="user.set_password.email.button">
+        <source>user.set_password.email.button</source>
+        <target>Nastavit heslo</target>
+      </trans-unit>
+      <trans-unit id="user.set_password.email.expire_info">
+        <source>user.set_password.email.expire_info</source>
+        <target>Odkaz platí do {expiration}. Potom si nový vyžádejte na stránce Zapomenuté heslo.</target>
+      </trans-unit>
+      <trans-unit id="user.password_changed.email.subject">
+        <source>user.password_changed.email.subject</source>
+        <target>Heslo bylo změněno</target>
+      </trans-unit>
+      <trans-unit id="user.password_changed.email.heading">
+        <source>user.password_changed.email.heading</source>
+        <target>Heslo bylo změněno</target>
+      </trans-unit>
+      <trans-unit id="user.password_changed.email.text">
+        <source>user.password_changed.email.text</source>
+        <target>Heslo k vašemu účtu bylo změněno {changed_at}.</target>
+      </trans-unit>
+      <trans-unit id="user.password_changed.email.not_you">
+        <source>user.password_changed.email.not_you</source>
+        <target>Pokud jste to nebyli vy, nastavte si ihned nové heslo.</target>
+      </trans-unit>
+      <trans-unit id="user.password_changed.email.button">
+        <source>user.password_changed.email.button</source>
+        <target>Nastavit nové heslo</target>
+      </trans-unit>
+      <trans-unit id="user.settings.full_sign_in_required">
+        <source>user.settings.full_sign_in_required</source>
+        <target>Pro změnu nastavení se prosím znovu přihlaste.</target>
+      </trans-unit>
+      <trans-unit id="user.settings.rate_limit_exceeded">
+        <source>user.settings.rate_limit_exceeded</source>
+        <target>Příliš mnoho pokusů o změnu hesla, zkuste to prosím později.</target>
       </trans-unit>
     </body>
   </file>

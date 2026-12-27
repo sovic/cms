@@ -100,10 +100,6 @@
         <source>user.sign_up.email.expire_info</source>
         <target>(this link is valid until %expiration%)</target>
       </trans-unit>
-      <trans-unit id="user.sign_up.email.password">
-        <source>user.sign_up.email.password</source>
-        <target>Your account password: %password%</target>
-      </trans-unit>
       <trans-unit id="user.sign_up.email.subject">
         <source>user.sign_up.email.subject</source>
         <target>Account created</target>
@@ -360,18 +356,6 @@
         <source>user.password.form.send_email</source>
         <target>Send an email with a link to set your password</target>
       </trans-unit>
-      <trans-unit id="user.new_password.email.subject">
-        <source>user.new_password.email.subject</source>
-        <target>New password for your account</target>
-      </trans-unit>
-      <trans-unit id="user.new_password.email.heading">
-        <source>user.new_password.email.heading</source>
-        <target>We have set a new password for you</target>
-      </trans-unit>
-      <trans-unit id="user.new_password.email.text">
-        <source>user.new_password.email.text</source>
-        <target>Your new password: &lt;strong&gt;{password}&lt;/strong&gt;</target>
-      </trans-unit>
       <trans-unit id="user.api_token.form.submit">
         <source>user.api_token.form.submit</source>
         <target>Generate API token. An existing token is invalidated and replaced by a new one!</target>
@@ -387,6 +371,54 @@
       <trans-unit id="user.edit.form.display_name">
         <source>user.edit.form.display_name</source>
         <target>Display name</target>
+      </trans-unit>
+      <trans-unit id="user.set_password.email.subject">
+        <source>user.set_password.email.subject</source>
+        <target>Set your account password</target>
+      </trans-unit>
+      <trans-unit id="user.set_password.email.heading">
+        <source>user.set_password.email.heading</source>
+        <target>Set your password</target>
+      </trans-unit>
+      <trans-unit id="user.set_password.email.text">
+        <source>user.set_password.email.text</source>
+        <target>A password can be set for your account. Click the following link to choose it.</target>
+      </trans-unit>
+      <trans-unit id="user.set_password.email.button">
+        <source>user.set_password.email.button</source>
+        <target>Set password</target>
+      </trans-unit>
+      <trans-unit id="user.set_password.email.expire_info">
+        <source>user.set_password.email.expire_info</source>
+        <target>The link is valid until {expiration}. After that, request a new one on the Forgotten password page.</target>
+      </trans-unit>
+      <trans-unit id="user.password_changed.email.subject">
+        <source>user.password_changed.email.subject</source>
+        <target>Your password was changed</target>
+      </trans-unit>
+      <trans-unit id="user.password_changed.email.heading">
+        <source>user.password_changed.email.heading</source>
+        <target>Your password was changed</target>
+      </trans-unit>
+      <trans-unit id="user.password_changed.email.text">
+        <source>user.password_changed.email.text</source>
+        <target>The password of your account was changed on {changed_at}.</target>
+      </trans-unit>
+      <trans-unit id="user.password_changed.email.not_you">
+        <source>user.password_changed.email.not_you</source>
+        <target>If it was not you, set a new password right away.</target>
+      </trans-unit>
+      <trans-unit id="user.password_changed.email.button">
+        <source>user.password_changed.email.button</source>
+        <target>Set a new password</target>
+      </trans-unit>
+      <trans-unit id="user.settings.full_sign_in_required">
+        <source>user.settings.full_sign_in_required</source>
+        <target>Please sign in again to change your settings.</target>
+      </trans-unit>
+      <trans-unit id="user.settings.rate_limit_exceeded">
+        <source>user.settings.rate_limit_exceeded</source>
+        <target>Too many password change attempts, please try again later.</target>
       </trans-unit>
     </body>
   </file>
