@@ -20,6 +20,23 @@ Apps use `Sovic\Cms\Entity\User` directly, there is no app user entity: a subcla
 Doctrine inheritance mapping. An own `App\User\User` model and `App\User\UserFactory` are optional, see App
 configuration.
 
+## Configuration
+
+```yaml
+# config/packages/sovic_cms.yaml
+sovic_cms:
+    user:
+        email_verification: true    # default, sign up sends a verification link
+        requires_activation: false  # default, true = a new account waits until an administrator enables it
+```
+
+| Option                | Default | Effect                                                                                  |
+|-----------------------|---------|-----------------------------------------------------------------------------------------|
+| `email_verification`  | `true`  | Sign up sends a link (`user:verify-email`), the account is enabled after the e-mail is confirmed. `false`: the e-mail counts as verified at once. |
+| `requires_activation` | `false` | The account stays disabled (`is_enabled = 0`) after sign up / verification, an administrator enables it. |
+
+`UserControllerTrait` reads them as the parameters `user_email_verification` / `user_requires_activation`.
+
 ## Templates
 
 Default templates are in `templates/user/` (`@CmsBundle/user/...`): pages, `emails/`, `forms/form-narrow.html.twig`,
@@ -93,7 +110,7 @@ The public pages do not reveal whether an e-mail has an account:
   `Security\SignInAccountStatusListener` (`user.sign_in.email_not_verified` / `user.sign_in.account_not_active`).
 - Sign up: the success flash is the same for both cases (`getSignUpSuccessMessage()`). The notice e-mail is limited by
   `user_sign_up_email`, a rejected limit only skips it. Deleted accounts get no e-mail. Only with e-mail verification
-  (`$emailVerificationEnabled`, the default) is sign up indistinguishable: without it a new account can sign in right
+  (`sovic_cms.user.email_verification`, the default) is sign up indistinguishable: without it a new account can sign in right
   away, an existing one cannot with the new password.
 - Forgot password: the same flash for every e-mail, deleted accounts get no e-mail.
 - Templates: the app overrides the notice e-mail with `templates/emails/sign-up-account-exists.html.twig`. Sign in
@@ -274,6 +291,11 @@ Check with `php bin/console debug:router | grep /user` that only the intended ro
     `setEmailVerificationCode($salt)` / `setForgotPasswordCode($salt)` (model) with `createEmailVerificationCode()` /
     `createForgotPasswordCode()` and pass the returned code and its URL to `getRegistrationEmail()` /
     `getForgotPasswordEmail()`; the entity no longer holds a usable code.
+
+12. The `UserControllerTrait` properties `$emailVerificationEnabled` / `$requiresActivation` are removed, set
+    `sovic_cms.user.email_verification` / `sovic_cms.user.requires_activation` instead (see Configuration). An app
+    controller that still assigns the property (e.g. `$this->requiresActivation = true;` in its constructor) gets no
+    error, only a dynamic property deprecation, and the setting is ignored: remove the assignment.
 
 Form block prefixes (`sign_in`, `user_settings`, ...), URLs, command names and translation keys are unchanged.
 

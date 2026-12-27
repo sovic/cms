@@ -78,6 +78,22 @@ final class ConfigurationTest extends TestCase
         self::assertSame('https://cdn.example.com/gallery', $gallery['base_url']);
     }
 
+    public function testUserDefaults(): void
+    {
+        $user = $this->process([])['user'];
+
+        self::assertTrue($user['email_verification']);
+        self::assertFalse($user['requires_activation']);
+    }
+
+    public function testUserOverride(): void
+    {
+        $user = $this->process(['user' => ['email_verification' => false, 'requires_activation' => true]])['user'];
+
+        self::assertFalse($user['email_verification']);
+        self::assertTrue($user['requires_activation']);
+    }
+
     public function testAiDefaults(): void
     {
         $ai = $this->process([])['ai'];

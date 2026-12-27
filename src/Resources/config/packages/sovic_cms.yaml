@@ -6,6 +6,10 @@ sovic_cms:
         base_url: ''
         upload_max_files: 25
 
+    user:
+        email_verification: true    # sign up sends a verification link
+        requires_activation: false  # new accounts wait for an administrator
+
     ai:
         # optional component snippets, AI page assistant is shown to users with API key set
         components_dir: '%kernel.project_dir%/templates/components'

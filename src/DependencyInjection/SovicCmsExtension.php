@@ -93,6 +93,8 @@ class SovicCmsExtension extends Extension implements PrependExtensionInterface
         $container->setParameter('gallery_thumb', $config['gallery']['thumb']);
         $container->setParameter('page_enable_tags', $config['page']['enable_tags']);
         $container->setParameter('post_enable_tags', $config['post']['enable_tags']);
+        $container->setParameter('user_email_verification', $config['user']['email_verification']);
+        $container->setParameter('user_requires_activation', $config['user']['requires_activation']);
 
         $ai = $config['ai'];
         $container->setParameter('ai_components_dir', $ai['components_dir']);

@@ -35,9 +35,6 @@ trait UserControllerTrait
 {
     use RateLimitTrait;
 
-    protected bool $emailVerificationEnabled = true;
-    protected bool $requiresActivation = false;
-
     /**
      * @throws TransportExceptionInterface
      */
@@ -111,7 +108,7 @@ trait UserControllerTrait
         $em->flush();
 
         $user = $userFactory->loadByEmail($email);
-        $emailVerificationEnabled = $this->emailVerificationEnabled;
+        $emailVerificationEnabled = $this->isEmailVerificationEnabled();
         $verificationCode = null;
         $verificationUrl = null;
         if ($emailVerificationEnabled) {
@@ -131,7 +128,7 @@ trait UserControllerTrait
 
         if (!$emailVerificationEnabled) {
             $user->setEmailVerified();
-            if (!$this->requiresActivation) {
+            if (!$this->isActivationRequired()) {
                 $user->setEnabled(true);
             }
         }
@@ -145,11 +142,27 @@ trait UserControllerTrait
      */
     private function getSignUpSuccessMessage(): string
     {
-        if ($this->emailVerificationEnabled) {
+        if ($this->isEmailVerificationEnabled()) {
             return 'user.sign_up.success_email_verification';
         }
 
-        return $this->requiresActivation ? 'user.sign_up.success_requires_activation' : 'user.sign_up.success';
+        return $this->isActivationRequired() ? 'user.sign_up.success_requires_activation' : 'user.sign_up.success';
+    }
+
+    /**
+     * sovic_cms.user.email_verification: sign up sends a verification link.
+     */
+    private function isEmailVerificationEnabled(): bool
+    {
+        return (bool) $this->getParameter('user_email_verification');
+    }
+
+    /**
+     * sovic_cms.user.requires_activation: a new account waits until an administrator enables it.
+     */
+    private function isActivationRequired(): bool
+    {
+        return (bool) $this->getParameter('user_requires_activation');
     }
 
     /**
@@ -204,7 +217,7 @@ trait UserControllerTrait
 
         $user->setEmailVerified();
 
-        if ($this->requiresActivation) {
+        if ($this->isActivationRequired()) {
             $msg = 'user.verify_email.success_requires_activation';
         } else {
             $user->setEnabled(true);
