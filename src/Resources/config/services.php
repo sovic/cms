@@ -30,8 +30,8 @@ return static function (ContainerConfigurator $container): void {
             '../../Form/FormTheme.php',
         ]);
 
-    // sign in: disabled accounts are rejected after the password check (the authenticator itself is loaded by the app)
-    $services->set(\Sovic\Cms\Security\SignInAccountStatusListener::class);
+    // disabled / deleted accounts are rejected by every authenticator, after the password check (the authenticator itself is loaded by the app)
+    $services->set(\Sovic\Cms\Security\UserStatusListener::class);
 
     // absolute links in user e-mails from base_public_url (not the Host header), injected into UserControllerTrait
     $services->set(\Sovic\Cms\User\UserUrlGenerator::class);

@@ -6,22 +6,23 @@ use DateTimeImmutable;
 use PHPUnit\Framework\TestCase;
 use Sovic\Cms\Entity\User;
 use Sovic\Cms\Security\LoginFormAuthenticator;
-use Sovic\Cms\Security\SignInAccountStatusListener;
+use Sovic\Cms\Security\UserStatusListener;
 use Symfony\Component\Security\Core\Exception\CustomUserMessageAccountStatusException;
+use Symfony\Component\Security\Core\User\UserInterface;
 use Symfony\Component\Security\Http\Authenticator\AuthenticatorInterface;
 use Symfony\Component\Security\Http\Authenticator\Passport\Badge\UserBadge;
 use Symfony\Component\Security\Http\Authenticator\Passport\SelfValidatingPassport;
 use Symfony\Component\Security\Http\Event\CheckPassportEvent;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
-final class SignInAccountStatusListenerTest extends TestCase
+final class UserStatusListenerTest extends TestCase
 {
-    private function listener(): SignInAccountStatusListener
+    private function listener(): UserStatusListener
     {
         $translator = $this->createStub(TranslatorInterface::class);
         $translator->method('trans')->willReturnArgument(0);
 
-        return new SignInAccountStatusListener($translator);
+        return new UserStatusListener($translator);
     }
 
     private function event(User $user, ?AuthenticatorInterface $authenticator = null): CheckPassportEvent
@@ -44,7 +45,7 @@ final class SignInAccountStatusListenerTest extends TestCase
     public function testRunsAfterThePasswordCheck(): void
     {
         // CheckCredentialsListener runs at priority 0
-        self::assertLessThan(0, SignInAccountStatusListener::Priority);
+        self::assertLessThan(0, UserStatusListener::Priority);
     }
 
     public function testEnabledUserPasses(): void
@@ -70,10 +71,36 @@ final class SignInAccountStatusListenerTest extends TestCase
         $this->listener()($this->event($this->user(false, true)));
     }
 
-    public function testOtherAuthenticatorIsIgnored(): void
+    public function testOtherAuthenticatorIsCheckedToo(): void
     {
+        // remember-me, API tokens, app authenticators
         $authenticator = $this->createStub(AuthenticatorInterface::class);
+
+        $this->expectException(CustomUserMessageAccountStatusException::class);
+        $this->expectExceptionMessage('user.sign_in.account_not_active');
+
         $this->listener()($this->event($this->user(false, true), $authenticator));
+    }
+
+    public function testDeletedAccountIsRejectedLikeAnUnknownOne(): void
+    {
+        $user = $this->user(true, true);
+        $user->setDeletedAt(new DateTimeImmutable());
+
+        $this->expectException(CustomUserMessageAccountStatusException::class);
+        $this->expectExceptionMessage('Invalid credentials.');
+
+        $this->listener()($this->event($user));
+    }
+
+    public function testOtherUserClassIsIgnored(): void
+    {
+        $passport = new SelfValidatingPassport(
+            new UserBadge('user@example.com', fn() => $this->createStub(UserInterface::class))
+        );
+        $event = new CheckPassportEvent($this->createStub(AuthenticatorInterface::class), $passport);
+
+        $this->listener()($event);
 
         $this->addToAssertionCount(1);
     }

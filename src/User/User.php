@@ -3,11 +3,14 @@
 namespace Sovic\Cms\User;
 
 use DateTimeImmutable;
+use Doctrine\ORM\EntityRepository;
 use LogicException;
 use Sovic\Common\Model\AbstractEntityModel;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 use Symfony\Component\Mime\Email;
+use Sovic\Cms\Entity\User as UserEntity;
 use Sovic\Cms\Entity\UserApiToken;
+use SortDirection;
 
 /**
  * @property \Sovic\Cms\Entity\User $entity
@@ -56,6 +59,27 @@ class User extends AbstractEntityModel implements UserModelInterface
     public function isEmailVerified(): bool
     {
         return $this->entity->getEmailVerificationDate() !== null;
+    }
+
+    /**
+     * The account may be signed in: enabled and not deleted. Checked on sign in, remember-me and for every request of
+     * an open session (UserStatusListener, UserRepository::refreshUser()).
+     */
+    public function canSignIn(): bool
+    {
+        return $this->entity->isEnabled() && $this->entity->getDeletedAt() === null;
+    }
+
+    /**
+     * Model without an entity manager and translator, for read-only checks where only the entity is at hand (security
+     * listeners, repositories). Use UserFactoryInterface for anything that saves or sends e-mails.
+     */
+    public static function fromEntity(UserEntity $entity): self
+    {
+        $model = new self();
+        $model->setEntity($entity);
+
+        return $model;
     }
 
     public function setEnabled(bool $enabled): void
@@ -175,9 +199,15 @@ class User extends AbstractEntityModel implements UserModelInterface
     }
 
     // api access tokens
+    /**
+     * The newest API token of this user, null without one. It may be expired, check getExpirationDate().
+     */
     public function getApiToken(): ?UserApiToken
     {
-        return $this->getEntityManager()->find(UserApiToken::class, $this->getId());
+        /** @var EntityRepository<UserApiToken> $repo */
+        $repo = $this->getEntityManager()->getRepository(UserApiToken::class);
+
+        return $repo->findOneBy(['user' => $this->entity], ['id' => SortDirection::Descending]);
     }
 
     public function createDefaultApiToken(): UserApiToken

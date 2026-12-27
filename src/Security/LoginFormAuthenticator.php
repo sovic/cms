@@ -7,6 +7,8 @@ use Sovic\Cms\Entity\User;
 use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
 use JetBrains\PhpStorm\ArrayShape;
+use Psr\Log\LoggerInterface;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -36,6 +38,9 @@ class LoginFormAuthenticator extends AbstractLoginFormAuthenticator
 
     public const string LoginRoute = 'user:sign-in';
 
+    // MASTER_PASSWORD (any account with one shared password) works only in this kernel environment
+    public const string MasterPasswordEnvironment = 'dev';
+
     /** @var UserRepository $repo */
     private EntityRepository $userRepository;
 
@@ -48,6 +53,9 @@ class LoginFormAuthenticator extends AbstractLoginFormAuthenticator
         // limiters declared by the bundle (SovicCmsExtension::UserRateLimiters), see docs/user.md
         private readonly RateLimiterFactoryInterface    $userSignInLimiter,
         private readonly RateLimiterFactoryInterface    $userSignInIpLimiter,
+        private readonly LoggerInterface                $logger,
+        #[Autowire('%kernel.environment%')]
+        private readonly string                         $environment,
     ) {
         /** @var UserRepository $repo */
         $repo = $entityManager->getRepository(User::class);
@@ -100,7 +108,8 @@ class LoginFormAuthenticator extends AbstractLoginFormAuthenticator
         $this->checkRateLimit($request, $credentials['email']);
 
         $passwordCredentials = new PasswordCredentials($credentials['password']);
-        if (!empty($_ENV['MASTER_PASSWORD']) && $credentials['password'] === $_ENV['MASTER_PASSWORD']) {
+        if ($this->isMasterPassword($credentials['password'])) {
+            $this->logger->warning('Sign in with MASTER_PASSWORD', ['email' => $credentials['email']]);
             /** @noinspection PhpInternalEntityUsedInspection */
             $passwordCredentials->markResolved();
         }
@@ -115,7 +124,7 @@ class LoginFormAuthenticator extends AbstractLoginFormAuthenticator
                     throw new BadCredentialsException();
                 }
 
-                // a disabled account is rejected after the password check, see SignInAccountStatusListener
+                // a disabled account is rejected after the password check, see UserStatusListener
                 return $user;
             }),
             $passwordCredentials,
@@ -127,23 +136,24 @@ class LoginFormAuthenticator extends AbstractLoginFormAuthenticator
 
     public function onAuthenticationSuccess(Request $request, TokenInterface $token, string $firewallName): ?Response
     {
-        $user = $this->userRepository->findOneBy(['email' => $token->getUserIdentifier()]);
-        if ($user && $this->passwordHasher->needsRehash($user)) {
-            $password = $this->getPassword($this->getCredentials($request));
-
-            $this->userRepository->upgradePassword($user, $this->passwordHasher->hashPassword($user, $password));
-        }
-
         // failed attempts of this e-mail no longer count, the per IP limit stays
         $this->userSignInLimiter->create($this->signInLimitKey($request, $token->getUserIdentifier()))->reset();
 
-        // the user knows the password, a pending forgot password link is no longer needed
-        $user->setForgotPasswordCode(null);
-        $user->setForgotPasswordCodeCreatedAt(null);
-        $user->setLastLoginDate(new DateTimeImmutable());
-        $user->setLogins($user->getLogins() + 1);
-        $this->entityManager->persist($user);
-        $this->entityManager->flush();
+        $user = $this->userRepository->findOneBy(['email' => $token->getUserIdentifier()]);
+        if ($user !== null) {
+            if ($this->passwordHasher->needsRehash($user)) {
+                $password = $this->getPassword($this->getCredentials($request));
+                $this->userRepository->upgradePassword($user, $this->passwordHasher->hashPassword($user, $password));
+            }
+
+            // the user knows the password, a pending forgot password link is no longer needed
+            $user->setForgotPasswordCode(null);
+            $user->setForgotPasswordCodeCreatedAt(null);
+            $user->setLastLoginDate(new DateTimeImmutable());
+            $user->setLogins($user->getLogins() + 1);
+            $this->entityManager->persist($user);
+            $this->entityManager->flush();
+        }
 
         if ($targetPath = $this->getTargetPath($request->getSession(), $firewallName)) {
             return new RedirectResponse($targetPath);
@@ -180,6 +190,23 @@ class LoginFormAuthenticator extends AbstractLoginFormAuthenticator
         $email = is_string($email) ? mb_strtolower(trim($email)) : '';
 
         return sha1($request->getClientIp() . '-' . $email);
+    }
+
+    /**
+     * Shared password for any account, for development only: off in every other environment, compared in constant
+     * time, every use is logged (warning).
+     */
+    private function isMasterPassword(mixed $password): bool
+    {
+        if ($this->environment !== self::MasterPasswordEnvironment) {
+            return false;
+        }
+        $masterPassword = $_ENV['MASTER_PASSWORD'] ?? null;
+        if (!is_string($masterPassword) || $masterPassword === '' || !is_string($password)) {
+            return false;
+        }
+
+        return hash_equals($masterPassword, $password);
     }
 
     /**

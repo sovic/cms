@@ -124,7 +124,8 @@ The public pages do not reveal whether an e-mail has an account:
 - Sign in: `LoginFormAuthenticator` fails an unknown or deleted e-mail with `BadCredentialsException` (`Invalid
   credentials.`, translated in `translations/security.*.yaml`) and hashes the password anyway, so the response takes
   about as long as a wrong password. A disabled account is rejected only after a correct password, by
-  `Security\SignInAccountStatusListener` (`user.sign_in.email_not_verified` / `user.sign_in.account_not_active`).
+  `Security\UserStatusListener` (`user.sign_in.email_not_verified` / `user.sign_in.account_not_active`),
+  see Account access.
 - Sign up: the success flash is the same for both cases (`getSignUpSuccessMessage()`). The notice e-mail is limited by
   `user_sign_up_email`, a rejected limit only skips it. Deleted accounts get no e-mail. Only with e-mail verification
   (`sovic_cms.user.email_verification`, the default) is sign up indistinguishable: without it a new account can sign in right
@@ -138,6 +139,40 @@ The public pages do not reveal whether an e-mail has an account:
 - An app controller that overrides `signup()` / `forgotPassword()` must keep the same behavior.
 - The `user.sign_up.email_exists` and `user.forgot_password.invalid_email` keys are no longer used by the bundle, they
   stay for app templates.
+
+## Account access
+
+An account may be signed in only while it is enabled and not deleted (`Sovic\Cms\User\User::canSignIn()`, the
+model). This holds for every way in, not only the sign in form:
+
+| Way in                                | Checked by                                                       | Result for a disabled / deleted account |
+|---------------------------------------|------------------------------------------------------------------|------------------------------------------|
+| Sign in form (`LoginFormAuthenticator`) | `UserStatusListener`, after the password check          | error message (deleted: *Invalid credentials.*) |
+| Remember-me cookie, API token, app authenticators | `UserStatusListener` (`CheckPassportEvent` of every authenticator) | not signed in, the remember-me cookie is cleared |
+| Open session                          | `UserRepository::refreshUser()`, on every request                | signed out on the next request           |
+
+- `UserRepository` implements `UserProviderInterface`; the Doctrine entity provider (`entity: class:
+  Sovic\Cms\Entity\User`) hands `refreshUser()` to it, nothing has to be configured. A deleted or disabled user is
+  "not found" and Symfony removes the token. An app with its own user provider must do the same check.
+- Disabling or deleting an account therefore takes effect at once, also for users who are signed in.
+- The listener and the repository get the Doctrine entity, they wrap it with `Sovic\Cms\User\User::fromEntity()` (no
+  service container there). They always use the cms rule: an app model (`setModelClass()`) that overrides
+  `canSignIn()` does not change these checks.
+- A password change also signs out the other sessions and remember-me cookies (Symfony compares the password hash).
+
+### Master password
+
+`MASTER_PASSWORD` (environment variable) signs in to any account with one shared password, for development only:
+
+- It works only in the `dev` kernel environment (`LoginFormAuthenticator::MasterPasswordEnvironment`), in `prod` and
+  `test` it is ignored even when set.
+- Compared in constant time (`hash_equals()`), every use is logged as a warning (`Sign in with MASTER_PASSWORD`).
+- The rate limits and the account checks apply as for a normal password (a disabled account stays rejected).
+
+### API tokens
+
+`Sovic\Cms\User\User::getApiToken()` returns the newest token of the user (it used to look the token up by the user
+id as the token id, which returned another user's token). It may be expired, check `getExpirationDate()`.
 
 ## Codes and e-mail links
 
@@ -313,6 +348,12 @@ Check with `php bin/console debug:router | grep /user` that only the intended ro
     `sovic_cms.user.email_verification` / `sovic_cms.user.requires_activation` instead (see Configuration). An app
     controller that still assigns the property (e.g. `$this->requiresActivation = true;` in its constructor) gets no
     error, only a dynamic property deprecation, and the setting is ignored: remove the assignment.
+
+14. `LoginFormAuthenticator` has two new constructor arguments (`LoggerInterface $logger`, `string $environment`,
+    autowired). An app authenticator extending it and calling `parent::__construct()` passes them on (ods-admin-v2
+    `AdminAuthenticator` still calls the old five-argument constructor and also needs the rate limiter and hasher
+    factory arguments). `SignInAccountStatusListener` is renamed to `UserStatusListener` and now also checks
+    remember-me and other authenticators. `MASTER_PASSWORD` works only in `dev`.
 
 13. Template overrides moved: the traits no longer look for `templates/user/*.html.twig` / `templates/emails/*.html.twig`
     in the app, those files are silently ignored (the cms default is rendered). Move them (see Templates):

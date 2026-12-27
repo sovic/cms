@@ -24,6 +24,8 @@ interface UserModelInterface
 
     public function isEmailVerified(): bool;
 
+    public function canSignIn(): bool;
+
     public function setEnabled(bool $enabled): void;
 
     public function activate(): void;
