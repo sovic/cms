@@ -37,7 +37,10 @@ trait UserControllerTrait
     /**
      * @throws TransportExceptionInterface
      */
-    #[Route('/user/sign-up', name: 'user:sign-up')]
+    #[Route(
+        '/user/sign-up',
+        name: 'user:sign-up',
+    )]
     public function signup(
         EntityManagerInterface      $em,
         MailerInterface             $mailer,
@@ -184,7 +187,11 @@ trait UserControllerTrait
         $mailer->send($message);
     }
 
-    #[Route('/user/verify-email/{code}', name: 'user:verify-email', requirements: ['code' => '[A-Za-z0-9]{32}'])]
+    #[Route(
+        '/user/verify-email/{code}',
+        name: 'user:verify-email',
+        requirements: ['code' => '[A-Za-z0-9]{32}'],
+    )]
     public function verifyEmail(
         string               $code,
         TranslatorInterface  $t,

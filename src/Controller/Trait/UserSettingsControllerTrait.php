@@ -13,7 +13,10 @@ use Sovic\Cms\User\UserFactoryInterface;
 
 trait UserSettingsControllerTrait
 {
-    #[Route('/user/settings', name: 'user:settings')]
+    #[Route(
+        '/user/settings',
+        name: 'user:settings',
+    )]
     public function index(
         Request                     $request,
         TranslatorInterface         $t,
@@ -25,6 +28,7 @@ trait UserSettingsControllerTrait
         }
         $user = $userFactory->loadByAuthUser($this->getUser());
 
+        // user settings form handling
         $userSettingsForm = $this->createForm(UserSettingsType::class);
         if (empty($userSettingsForm->getData())) {
             $userSettingsForm->setData($user->entity->formData());
@@ -45,6 +49,7 @@ trait UserSettingsControllerTrait
             return $this->redirectToRoute('user:settings');
         }
 
+        // new password form handling
         $newPasswordForm = $this->createForm(UserSettingsNewPasswordType::class);
         $newPasswordFormError = null;
         $newPasswordForm->handleRequest($request);
@@ -69,11 +74,11 @@ trait UserSettingsControllerTrait
 
         $template = '@CmsBundle/user/settings.html.twig';
 
+        $this->assign('new_password_form_error', $newPasswordFormError);
+        $this->assign('new_password_form', $newPasswordForm->createView());
         $this->assign('user', $user->entity);
         $this->assign('user_settings_form_error', $userSettingsFormError);
         $this->assign('user_settings_form', $userSettingsForm->createView());
-        $this->assign('new_password_form_error', $newPasswordFormError);
-        $this->assign('new_password_form', $newPasswordForm->createView());
 
         return $this->render($template);
     }
