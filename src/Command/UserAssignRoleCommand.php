@@ -2,18 +2,18 @@
 
 namespace Sovic\Cms\Command;
 
-use Exception;
+use InvalidArgumentException;
+use Sovic\Cms\Command\Trait\UserCommandTrait;
+use Sovic\Cms\User\UserFactoryInterface;
+use Sovic\Cms\User\UserRoleName;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Question\ChoiceQuestion;
-use Sovic\Cms\Command\Trait\UserCommandTrait;
-use Sovic\Cms\User\UserFactoryInterface;
-use Sovic\Cms\User\UserRoleManager;
 
-#[AsCommand(name: 'user:assign-role', description: 'Adds role for user (interactively).')]
+#[AsCommand(name: 'user:assign-role', description: 'Adds a role (ROLE_*) to a user, asks for the user and role when not given.')]
 final class UserAssignRoleCommand extends Command
 {
     use UserCommandTrait;
@@ -27,41 +27,40 @@ final class UserAssignRoleCommand extends Command
     protected function configure(): void
     {
         $this->addArgument('id', InputArgument::OPTIONAL, 'User id/e-mail');
-        $this->addArgument('role', InputArgument::OPTIONAL);
+        $this->addArgument('role', InputArgument::OPTIONAL, 'Role name, e.g. ' . UserRoleName::Admin);
     }
 
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         try {
             $user = $this->loadUserFromInput($input, $output, $this->userFactory);
-        } catch (Exception $e) {
-            $output->writeln($e->getMessage());
+        } catch (InvalidArgumentException $e) {
+            $output->writeln('<error>' . $e->getMessage() . '</error>');
 
             return Command::FAILURE;
         }
 
-        $helper = $this->getHelper('question');
         $role = $input->getArgument('role');
         if (null === $role) {
             $question = new ChoiceQuestion(
                 'Please select role you want to assign to [' . $user->entity->getEmail() . ']: ',
-                ['ROLE_ADMIN'],
+                [UserRoleName::Admin],
                 0
             );
             $question->setErrorMessage('Invalid role: %s.');
             $question->setMaxAttempts(3);
-            $role = $helper->ask($input, $output, $question);
+            $role = $this->getHelper('question')->ask($input, $output, $question);
         }
 
-//        $roles = $user->entity->getRoles();
-//        $roles[] = $role;
-//        $user->entity->setRoles(array_unique($roles));
-//        $user->getEntityManager()->persist($user->entity);
-//        $user->getEntityManager()->flush();
+        if ($user->getUserRoleManager()->hasRole($role)) {
+            $output->writeln('User ' . $user->entity->getEmail() . ' already has the ' . $role . ' role.');
 
-        $urm = new UserRoleManager($user);
-        if ($urm->addRole($role) === false) {
-            $output->writeln('Role ' . $role . ' has not been assigned to user ' . $user->entity->getEmail());
+            return Command::SUCCESS;
+        }
+        try {
+            $user->getUserRoleManager()->addRole($role);
+        } catch (InvalidArgumentException $e) {
+            $output->writeln('<error>' . $e->getMessage() . '</error>');
 
             return Command::FAILURE;
         }

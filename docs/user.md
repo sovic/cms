@@ -9,12 +9,12 @@ user console commands. Formerly the separate `sovic/user-bundle` package, now pa
 |--------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | Entities     | `Sovic\Cms\Entity\User` (entity, table `user`, `UserRepository`), `UserRole` (mapped superclass), `UserRoleRelation` (mapped superclass), `UserApiToken` (entity), `UserAiSetting` (entity, AI assistant settings), `Entity\Trait\CreatorTrait` |
 | Model        | `Sovic\Cms\User\User`, `UserModelInterface`, `UserEntityInterface`, `UserFactory`, `UserFactoryInterface`, `UserResultSet`, `UserSearchRequest(Factory)`, `Exception\InvalidUserException`                                                      |
-| Roles        | `Sovic\Cms\User\UserRoleManager`, `UserRoleEntityInterface`, `UserRoleId`                                                                                                                                                                       |
-| Repositories | `Sovic\Cms\Repository\UserRepository` (password upgrader), `UserRoleRepository`, `UserAiSettingRepository`                                                                                                                                      |
+| Roles        | `Sovic\Cms\User\UserRoleManager` (`$user->getUserRoleManager()`), `UserRoleName` (role names), `UserRoleDbManager`, `UserRoleEntityInterface`, `UserRoleId`, see Roles                                                                          |
+| Repositories | `Sovic\Cms\Repository\UserRepository` (password upgrader, user provider), `UserRoleRepository`, `UserAiSettingRepository`                                                                                                                       |
 | Controllers  | `Sovic\Cms\Controller\Trait\UserControllerTrait`, `UserSettingsControllerTrait`, `Sovic\Cms\Controller\UserController`                                                                                                                          |
 | Forms        | `Sovic\Cms\Form\User\*Type`, submit button class `Sovic\Cms\Form\FormTheme::UserBtnSubmitClass`                                                                                                                                                 |
 | Security     | `Sovic\Cms\Security\LoginFormAuthenticator` (route `LoginFormAuthenticator::LoginRoute` = `user:sign-in`)                                                                                                                                       |
-| Commands     | `user:create`, `user:set-password`, `user:assign-role` (`Sovic\Cms\Command\User*Command`)                                                                                                                                                       |
+| Commands     | `user:create`, `user:set-password`, `user:assign-role`, `user:remove-role` (`Sovic\Cms\Command\User*Command`), see Commands                                                                                                                     |
 
 Apps use `Sovic\Cms\Entity\User` directly, there is no app user entity: a subclass of a concrete entity would need
 Doctrine inheritance mapping. An own `App\User\User` model and `App\User\UserFactory` are optional, see App
@@ -31,10 +31,10 @@ sovic_cms:
     remember_me: checked        # default, sign in checkbox: hidden | unchecked | checked
 ```
 
-| Option                | Default | Effect                                                                                                                                            |
-|-----------------------|---------|---------------------------------------------------------------------------------------------------------------------------------------------------|
-| `email_verification`  | `true`  | Sign up sends a link (`user:verify-email`), the account is enabled after the e-mail is confirmed. `false`: the e-mail counts as verified at once. |
-| `requires_activation` | `false` | The account stays disabled (`is_enabled = 0`) after sign up / verification, an administrator enables it.                                          |
+| Option                | Default   | Effect                                                                                                                                                 |
+|-----------------------|-----------|--------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `email_verification`  | `true`    | Sign up sends a link (`user:verify-email`), the account is enabled after the e-mail is confirmed. `false`: the e-mail counts as verified at once.      |
+| `requires_activation` | `false`   | The account stays disabled (`is_enabled = 0`) after sign up / verification, an administrator enables it.                                               |
 | `remember_me`         | `checked` | The *Remember me* checkbox of the sign in form (`Sovic\Cms\User\RememberMe`): `checked` shown and on, `unchecked` shown and off, `hidden` no checkbox. |
 
 `UserControllerTrait` reads them as the parameters `user_email_verification` / `user_requires_activation` /
@@ -44,16 +44,61 @@ sovic_cms:
 
 The checkbox only shows the choice, the firewall's `remember_me` does the remembering. Match the two:
 
-| `remember_me`            | Firewall (`config/packages/security.yaml`)                                              | Use for                     |
-|--------------------------|-----------------------------------------------------------------------------------------|-----------------------------|
-| `checked` / `unchecked`  | `remember_me: { secret: '%kernel.secret%', lifetime: 2592000, remember_me_parameter: 'sign_in[remember]' }` | public sites / admin apps   |
-| `hidden`                 | `remember_me: { secret: '%kernel.secret%', lifetime: 2592000, always_remember_me: true }`, or no `remember_me` at all | everyone remembered / nobody |
+| `remember_me`           | Firewall (`config/packages/security.yaml`)                                                                            | Use for                      |
+|-------------------------|-----------------------------------------------------------------------------------------------------------------------|------------------------------|
+| `checked` / `unchecked` | `remember_me: { secret: '%kernel.secret%', lifetime: 2592000, remember_me_parameter: 'sign_in[remember]' }`           | public sites / admin apps    |
+| `hidden`                | `remember_me: { secret: '%kernel.secret%', lifetime: 2592000, always_remember_me: true }`, or no `remember_me` at all | everyone remembered / nobody |
 
 - Without `remember_me_parameter: 'sign_in[remember]'` the checkbox does nothing (Symfony looks for `_remember_me`).
 - Public sites: `checked` or `hidden` with `always_remember_me`, about 30 days. Admin-only apps: `unchecked` with a
   short `lifetime` (e.g. 1 day), or no remember-me.
 - A remember-me cookie stops working when the password changes, and for a disabled or deleted account (see Account
   access).
+
+## Roles
+
+Roles are Symfony role names (`ROLE_ADMIN`, `ROLE_EDITOR`, ...) stored in the JSON column `user.roles`, the only role
+system of the package: `Entity\User::getRoles()` is what the firewall, `access_control` and `isGranted()` read.
+
+```php
+$roles = $user->getUserRoleManager();   // Sovic\Cms\User\UserRoleManager
+$roles->hasRole(UserRoleName::Admin);       // ROLE_USER is always true
+$roles->addRole('ROLE_EDITOR');         // saves the user
+$roles->removeRole('ROLE_EDITOR');      // saves the user, open sessions of the user end
+$roles->getRoles();                     // all roles, ROLE_USER included
+```
+
+- Names must match `UserRoleName::NamePattern` (`ROLE_` + `A-Z`, `0-9`, `_`), anything else throws
+  `InvalidArgumentException`. `ROLE_USER` is given to every user and never stored.
+- `Entity\User::setRoles()` stores the list normalized (`UserRoleName::normalize()`: names only, no `ROLE_USER`, no
+  duplicates, sorted). Forms editing `roles` directly (ods-admin-v2) keep working.
+- Removing a role ends the open sessions of the user (Symfony compares the roles when it refreshes the user), adding
+  one applies on their next request.
+- Role tables (kept for a future, richer role system, not used by security yet): `Entity\UserRole` (role list) and
+  `Entity\UserRoleRelation` (user ↔ role) are mapped superclasses, an app that wants them maps concrete entities;
+  `UserRoleRepository`, `UserRoleEntityInterface` and `UserRoleId` stay too. `Sovic\Cms\User\UserRoleDbManager` keeps
+  the
+  former `UserRoleManager` code on these tables (`hasRole()` / `addRole()` / `removeRole()` with `UserRole` entities).
+  Nothing reads them:
+  `UserRoleManager` and `getRoles()` work on the JSON column only. Before using the tables, `getRoles()` (or a
+  `UserRoleManager` subclass) must read them, otherwise a role stored there grants nothing.
+- `UserRoleManager` used to write `UserRoleRelation` rows that `getRoles()` never read, so `user:assign-role` granted
+  nothing; it now writes the `roles` column.
+
+## Commands
+
+| Command                                      | What it does                                                                                                                 |
+|----------------------------------------------|------------------------------------------------------------------------------------------------------------------------------|
+| `user:create <email> [--ask-password]`       | enabled user, verified e-mail; a random password (24 characters, printed once) or a hidden prompt                            |
+| `user:set-password <id/e-mail> [--generate]` | hidden prompt (twice, 8-4096 characters) or a random password printed once; ends other sessions and the forgot password link |
+| `user:assign-role [<id/e-mail>] [<role>]`    | adds a role, asks for missing values (choice `ROLE_ADMIN`)                                                                   |
+| `user:remove-role [<id/e-mail>] [<role>]`    | removes a role, asks for missing values (choice of the user's roles)                                                         |
+
+- Passwords are never command arguments (shell history, process list). `user:set-password <id> <password>` is no
+  longer accepted: run it interactively, or with `--generate` in scripts (`--no-interaction` without `--generate`
+  fails).
+- Generated passwords come from `random_bytes()`. Prefer sending a set password link (see Passwords and e-mails) over
+  passing a password on.
 
 ## Templates
 
@@ -62,13 +107,13 @@ Default templates are in `templates/user/` (`@CmsBundle/user/...`): pages, `emai
 
 To override a template, put a file with the same relative path into the app's `templates/bundles/CmsBundle/`:
 
-| Template               | App override                                                       |
-|------------------------|--------------------------------------------------------------------|
-| sign in page           | `templates/bundles/CmsBundle/user/sign-in.html.twig`               |
-| settings page          | `templates/bundles/CmsBundle/user/settings.html.twig`              |
-| sign up e-mail         | `templates/bundles/CmsBundle/user/emails/sign-up.html.twig`        |
-| form theme (all user forms) | `templates/bundles/CmsBundle/user/forms/form-narrow.html.twig` |
-| any other cms template | `templates/bundles/CmsBundle/<path in vendor/sovic/cms/templates>` |
+| Template                    | App override                                                       |
+|-----------------------------|--------------------------------------------------------------------|
+| sign in page                | `templates/bundles/CmsBundle/user/sign-in.html.twig`               |
+| settings page               | `templates/bundles/CmsBundle/user/settings.html.twig`              |
+| sign up e-mail              | `templates/bundles/CmsBundle/user/emails/sign-up.html.twig`        |
+| form theme (all user forms) | `templates/bundles/CmsBundle/user/forms/form-narrow.html.twig`     |
+| any other cms template      | `templates/bundles/CmsBundle/<path in vendor/sovic/cms/templates>` |
 
 - Every user page applies the form theme `@CmsBundle/user/forms/form-narrow.html.twig` (the settings page used the
   app's `forms/form-narrow.html.twig` before), so one override restyles all user forms.
@@ -109,11 +154,11 @@ same way:
 - Sign in is not a handled form, `LoginFormAuthenticator` reads `sign_in[...]` itself: every value that is missing or
   not a string is an empty string, an empty or too long e-mail and a too long password fail like a wrong password (after
   the rate limit, so they count). A crafted request never ends with a TypeError.
-- Duplicate sign up: two sign ups with the same e-mail at the same moment both pass the "account exists" check; the
+- Duplicate sign up: two sign-ups with the same e-mail at the same moment both pass the "account exists" check; the
   unique `email` column rejects the second one, which gets the usual success message
   (`UniqueConstraintViolationException` is caught, no 500).
 - Username (settings): a username already used by another account is rejected at the field
-  (`user.settings.username_taken`). The check uses the column collation, case insensitive by default. The column has
+  (`user.settings.username_taken`). The check uses the column collation, case-insensitive by default. The column has
   no unique index, two accounts saving the same new username at the same moment are not caught; add one in the app
   migration if that matters (existing duplicates must be resolved first).
 - CSRF: every public form has its own token id (`sign_in`, `sign_up`, `forgot_password`, `new_password`), the token
@@ -126,11 +171,11 @@ Sign in, sign up and forgot password have a field `website` (`Sovic\Cms\Form\Use
 see: hidden with Bootstrap `d-none` (so also from screen readers), out of the tab order, `autocomplete="off"`. Simple
 bots fill in every field.
 
-| Form            | Honeypot filled                                                                           |
-|-----------------|-------------------------------------------------------------------------------------------|
-| Sign in         | fails like a wrong password, after the rate limit (it counts), logged as info             |
-| Sign up         | the usual success message, no account is created, no e-mail is sent                       |
-| Forgot password | the usual success message, no e-mail is sent                                               |
+| Form            | Honeypot filled                                                               |
+|-----------------|-------------------------------------------------------------------------------|
+| Sign in         | fails like a wrong password, after the rate limit (it counts), logged as info |
+| Sign up         | the usual success message, no account is created, no e-mail is sent           |
+| Forgot password | the usual success message, no e-mail is sent                                  |
 
 - The bot gets the usual answer, so it learns nothing.
 - It is rendered by `{{ form(...) }}` / `form_rest()`. An app template that renders the fields one by one and ends
@@ -161,7 +206,7 @@ package). The bundle declares the limiters (`SovicCmsExtension::UserRateLimiters
   that IP + e-mail, `user_sign_in_ip` is not reset.
 - Sign up / forgot password: only submitted valid forms count, the page itself does not. A rejected request shows the
   error flash `user.sign_up.rate_limit_exceeded` / `user.forgot_password.rate_limit_exceeded` (`user-bundle` domain).
-- Password change (settings): every submitted valid form counts, before the current password is checked (a signed in
+- Password change (settings): every submitted valid form counts, before the current password is checked (a signed-in
   session cannot guess the current password). A rejected attempt shows `user.settings.rate_limit_exceeded` at the form.
 - E-mails are lowercased and trimmed, keys are hashed (`sha1`) before they become cache keys.
 
@@ -169,12 +214,12 @@ package). The bundle declares the limiters (`SovicCmsExtension::UserRateLimiters
 
 No e-mail contains a password, e-mails carry links:
 
-| E-mail             | Method (`Sovic\Cms\User\User`)         | Template (`@CmsBundle/user/emails/`) | Sent by                                     |
-|--------------------|-------------------------------------------|--------------------------------------|---------------------------------------------|
-| sign up            | `getRegistrationEmail()`                  | `sign-up.html.twig`                  | sign up (verification link, if on)          |
-| forgot password    | `getForgotPasswordEmail()`                | `forgot-password.html.twig`          | forgot password                             |
-| set password       | `getSetPasswordEmail()`                   | `set-password.html.twig`             | the app (account created / reset by admin)  |
-| password changed   | `getPasswordChangedEmail()`               | `password-changed.html.twig`         | settings password change, new password page |
+| E-mail           | Method (`Sovic\Cms\User\User`) | Template (`@CmsBundle/user/emails/`) | Sent by                                     |
+|------------------|--------------------------------|--------------------------------------|---------------------------------------------|
+| sign up          | `getRegistrationEmail()`       | `sign-up.html.twig`                  | sign up (verification link, if on)          |
+| forgot password  | `getForgotPasswordEmail()`     | `forgot-password.html.twig`          | forgot password                             |
+| set password     | `getSetPasswordEmail()`        | `set-password.html.twig`             | the app (account created / reset by admin)  |
+| password changed | `getPasswordChangedEmail()`    | `password-changed.html.twig`         | settings password change, new password page |
 
 - `getRegistrationEmail()` no longer takes a password (the `$password` argument and the `user.sign_up.email.password`
   key are removed). `getNewPasswordEmail($password)` and `emails/new-password.html.twig` are removed.
@@ -194,9 +239,9 @@ $mailer->send($user->getSetPasswordEmail($code, $url));
 
 ## Settings
 
-- The settings page needs a full sign in: a user signed in only by a remember-me cookie is sent to the sign in page
-  (`user.settings.full_sign_in_required`) and back to the settings afterwards (target path of the firewall). The sign
-  in page is therefore open to remembered users, a fully signed in user is still redirected to the dashboard.
+- The settings page needs a full sign in: a user signed in only by a remember-me cookie is sent to the sign-in page
+  (`user.settings.full_sign_in_required`) and back to the settings afterward (target path of the firewall). The sign-in
+  page is therefore open to remembered users, a fully signed-in user is still redirected to the dashboard.
 - Password change: the current password, the rate limit (`user_password_change`), then the new password. Other
   sessions and remember-me cookies of the user end (Symfony compares the password hash), the current session stays.
   A pending forgot password link is cleared and the owner gets the *password changed* notice.
@@ -429,7 +474,6 @@ providers:
 | `UserBundle\Entity\Trait\CreatorTrait`                | `Sovic\Cms\Entity\Trait\CreatorTrait`                                                                                                                                                           |
 | `UserBundle\User\*`                                   | `Sovic\Cms\User\*`                                                                                                                                                                              |
 | `UserBundle\User\UserRepository`                      | `Sovic\Cms\Repository\UserRepository`                                                                                                                                                           |
-| `UserBundle\UserRole\UserRoleRepository`              | `Sovic\Cms\Repository\UserRoleRepository`                                                                                                                                                       |
 | `UserBundle\UserRole\*`                               | `Sovic\Cms\User\*`                                                                                                                                                                              |
 | `UserBundle\Controller\Trait\UserControllerTrait`     | `Sovic\Cms\Controller\Trait\UserControllerTrait`                                                                                                                                                |
 | `UserBundle\Controller\Trait\SettingsControllerTrait` | `Sovic\Cms\Controller\Trait\UserSettingsControllerTrait`                                                                                                                                        |
@@ -527,6 +571,11 @@ Check with `php bin/console debug:router | grep /user` that only the intended ro
       templates with `logout_path()`.
     - kct: the admin user detail stores `$data['new_password']` with `$entity->setPassword()` unhashed
       (`src/Controller/Admin/UserController.php`), hash it with `UserPasswordHasherInterface::hashPassword()`.
+
+18. Roles and commands (see Roles, Commands): `UserRoleManager` now works on the JSON `roles` column (the role tables
+    `Entity\UserRole` / `Entity\UserRoleRelation` stay, unused). A role granted with the old `user:assign-role` was
+    never effective (a `user_role_relation` row): grant it again. `user:set-password` takes no password argument
+    anymore. `UserFactoryInterface` declares `createNew()`, `UserModelInterface` declares `flush()`.
 
 Form block prefixes (`sign_in`, `user_settings`, ...), URLs, command names and translation keys are unchanged.
 

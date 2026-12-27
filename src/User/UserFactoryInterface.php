@@ -18,6 +18,11 @@ interface UserFactoryInterface
 
     public function loadById(int $id): ?UserModelInterface;
 
+    /**
+     * A new user with the hashed password, not saved yet (flush() the model).
+     */
+    public function createNew(string $email, string $password): UserModelInterface;
+
     public function setEntityClass(string $entityClass): void;
 
     public function setModelClass(string $modelClass): void;

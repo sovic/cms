@@ -3,6 +3,7 @@
 namespace Sovic\Cms\Entity;
 
 use Sovic\Cms\User\UserEmail;
+use Sovic\Cms\User\UserRoleName;
 use DateTimeImmutable;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping\Column;
@@ -107,16 +108,19 @@ class User implements UserInterface, UserEntityInterface, PasswordAuthenticatedU
      */
     public function getRoles(): array
     {
-        $roles = $this->roles;
         // guarantee every user at least has ROLE_USER
-        $roles[] = 'ROLE_USER';
-
-        return array_unique($roles);
+        return array_values(array_unique([...$this->roles, UserRoleName::User]));
     }
 
+    /**
+     * Stored without ROLE_USER and without duplicates (UserRoleName::normalize()), values that are not role names are
+     * dropped. Prefer Sovic\Cms\User\User::addRole() / removeRole().
+     *
+     * @param array $roles
+     */
     public function setRoles(array $roles): void
     {
-        $this->roles = $roles;
+        $this->roles = UserRoleName::normalize($roles);
     }
 
     /**

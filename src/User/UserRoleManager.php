@@ -3,115 +3,64 @@
 namespace Sovic\Cms\User;
 
 use InvalidArgumentException;
-use Sovic\Cms\Entity\UserRole;
-use Sovic\Cms\Entity\UserRoleRelation;
-use Sovic\Cms\Repository\UserRoleRepository;
 
+/**
+ * Role logic of one user, on the JSON roles column (User::$roles), the only role system of the package:
+ * getRoles() of the entity is what the firewall and access_control read. See UserRoleName, docs/user.md.
+ */
 class UserRoleManager
 {
-    private array $roles;
-
     public function __construct(private readonly UserModelInterface $user)
     {
     }
 
-    protected function getRoles(bool $refresh = false): array
+    /**
+     * All roles of the user, ROLE_USER included.
+     *
+     * @return string[]
+     */
+    public function getRoles(): array
     {
-        if (!$refresh && isset($this->roles)) {
-            return $this->roles;
-        }
-
-        $qb = $this->user->getEntityManager()->createQueryBuilder();
-        $qb->select('r')
-            ->from(UserRole::class, 'r')
-            ->join(UserRoleRelation::class, 'ur', 'WITH', 'r.id = ur.role')
-            ->where('ur.user = :user')
-            ->setParameter('user', $this->user->entity);
-
-        $result = $qb->getQuery()->getResult();
-        $this->roles = [];
-        /** @var UserRole $role */
-        foreach ($result as $role) {
-            $this->roles[$role->getName()] = $role;
-        }
-
-        return $this->roles;
+        return $this->user->entity->getRoles();
     }
 
-    public function hasRole(string|UserRole $role): bool
+    /**
+     * Whether the user has the role (ROLE_USER always).
+     */
+    public function hasRole(string $role): bool
     {
-        $role = $this->getRole($role);
-        if (!$role) {
-            throw new InvalidArgumentException('Role not found');
-        }
-        $roles = $this->getRoles();
-
-        return array_key_exists($role->getName(), $roles);
+        return in_array($role, $this->getRoles(), true);
     }
 
-    public function addRole(string|UserRole $role): bool
+    /**
+     * Adds a role and saves the user. Open sessions get the new role list on their next request.
+     *
+     * @throws InvalidArgumentException not a role name, or ROLE_USER (every user has it)
+     */
+    public function addRole(string $role): void
     {
-        $role = $this->getRole($role);
-        if (!$role) {
-            throw new InvalidArgumentException('Role not found');
-        }
-        $roles = $this->getRoles(true);
-        if (array_key_exists($role->getName(), $roles)) {
-            return true;
-        }
-
-        $relation = new UserRoleRelation();
-        $relation->setRole($role);
-        $relation->setUser($this->user->entity);
-
-        $em = $this->user->getEntityManager();
-        $em->persist($relation);
-        $em->flush();
-
-        return true;
+        $this->assertStorableRole($role);
+        $this->user->entity->setRoles([...$this->getRoles(), $role]);
+        $this->user->flush();
     }
 
-    public function removeRole(string|UserRole $role): bool
+    /**
+     * Removes a role and saves the user. Open sessions of the user end (Symfony compares the roles on refresh).
+     *
+     * @throws InvalidArgumentException not a role name, or ROLE_USER (every user has it)
+     */
+    public function removeRole(string $role): void
     {
-        $role = $this->getRole($role);
-        if (!$role) {
-            throw new InvalidArgumentException('Role not found');
-        }
-        $roles = $this->getRoles(true);
-        if (!array_key_exists($role->getName(), $roles)) {
-            return true;
-        }
-
-        $em = $this->user->getEntityManager();
-        $repo = $em->getRepository(UserRoleRelation::class);
-        /** @var UserRoleRelation $relation */
-        $relation = $repo->findOneBy(
-            [
-                'role' => $role,
-                'user' => $this->user->entity,
-            ]
-        );
-
-        $em->remove($relation);
-        $em->flush();
-
-        return true;
+        $this->assertStorableRole($role);
+        $this->user->entity->setRoles(array_diff($this->getRoles(), [$role]));
+        $this->user->flush();
     }
 
-    private function getRole(string|UserRole $role): ?UserRole
+    private function assertStorableRole(string $role): void
     {
-        if ($role instanceof UserRole) {
-            return $role;
+        UserRoleName::assertName($role);
+        if ($role === UserRoleName::User) {
+            throw new InvalidArgumentException(UserRoleName::User . ' is given to every user, it is not stored');
         }
-
-        $em = $this->user->getEntityManager();
-        /** @var UserRoleRepository $repo */
-        $repo = $em->getRepository(UserRole::class);
-
-        return $repo->findOneBy(
-            [
-                'name' => $role,
-            ]
-        );
     }
 }

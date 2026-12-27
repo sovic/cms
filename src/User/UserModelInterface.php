@@ -16,6 +16,11 @@ interface UserModelInterface
     public function getUserRoleManager(): UserRoleManager;
 
     /**
+     * Saves the entity (AbstractEntityModel).
+     */
+    public function flush(): void;
+
+    /**
      * Returns the plain code, only its hash is stored, see UserCode.
      */
     public function createEmailVerificationCode(): string;
