@@ -13,8 +13,8 @@ use Sovic\Cms\Entity\UserApiToken;
 use SortDirection;
 
 /**
- * @property \Sovic\Cms\Entity\User $entity
- * @method \Sovic\Cms\Entity\User getEntity()
+ * @property UserEntity $entity
+ * @method UserEntity getEntity()
  */
 class User extends AbstractEntityModel implements UserModelInterface
 {

@@ -4,7 +4,7 @@ namespace Sovic\Cms\Gallery;
 
 /**
  * Image sizes of a gallery item, the value is the key in GalleryUtils::getMediaPaths() / GalleryItemResultSet
- * (item.thumb, item.big, item.full in templates).
+ * (`item`.`thumb`, `item`.`big`, `item`.`full` in templates).
  */
 enum ImageSizeId: string
 {
