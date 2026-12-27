@@ -25,6 +25,7 @@ use Sovic\Cms\Form\User\NewPasswordType;
 use Sovic\Cms\Form\User\SignInType;
 use Sovic\Cms\Form\User\SignUpType;
 use Sovic\Cms\User\UserFactoryInterface;
+use Sovic\Cms\User\UserUrlGenerator;
 
 /**
  * Sign up and forgot password are rate limited by the limiters the bundle declares (SovicCmsExtension::UserRateLimiters),
@@ -50,7 +51,8 @@ trait UserControllerTrait
         Request                     $request,
         UserFactoryInterface        $userFactory,
         UserPasswordHasherInterface $passwordHasher,
-        TranslatorInterface         $t
+        TranslatorInterface         $t,
+        UserUrlGenerator            $userUrlGenerator,
     ): Response {
         if (null !== $this->getUser()) {
             return $this->redirectToRoute('user:dashboard');
@@ -88,13 +90,13 @@ trait UserControllerTrait
 
         $existingUser = $userFactory->loadByEmail($email);
         if ($existingUser) {
-            // the same response as a new sign up, the e-mail is not revealed; the owner gets a notice instead
+            // the same response as a new sign-up, the e-mail is not revealed; the owner gets a notice instead
             // (limited per e-mail, a rejected limit only skips the notice), deleted accounts get nothing
             $limit = $this->consumeRateLimit($userSignUpEmailLimiter, mb_strtolower(trim($email)));
             if ($limit->isAccepted() && $existingUser->entity->getDeletedAt() === null) {
-                $this->sendAccountExistsEmail($existingUser->entity->getEmail(), $mailer, $twig, $t);
+                $this->sendAccountExistsEmail($existingUser->entity->getEmail(), $mailer, $twig, $t, $userUrlGenerator);
             }
-            // about the same time as a new sign up, which hashes the password
+            // about the same time as a new sign-up, which hashes the password
             $passwordHasher->hashPassword(new User(), (string) $data['password']);
             $this->addFlash('success', $t->trans($this->getSignUpSuccessMessage(), [], 'user-bundle'));
 
@@ -110,10 +112,12 @@ trait UserControllerTrait
 
         $user = $userFactory->loadByEmail($email);
         $emailVerificationEnabled = $this->emailVerificationEnabled;
+        $verificationCode = null;
+        $verificationUrl = null;
         if ($emailVerificationEnabled) {
-            // send email verification email
-            $salt = $request->server->get('APP_SECRET');
-            $user->setEmailVerificationCode($salt);
+            // the plain code goes only into the e-mail, the database stores its hash
+            $verificationCode = $user->createEmailVerificationCode();
+            $verificationUrl = $userUrlGenerator->generate('user:verify-email', ['code' => $verificationCode]);
         } else {
             $user->setEmailVerified();
         }
@@ -122,7 +126,7 @@ trait UserControllerTrait
         if (!$twig->getLoader()->exists($template)) {
             $template = '@CmsBundle/user/emails/sign-up.html.twig';
         }
-        $email = $user->getRegistrationEmail($template);
+        $email = $user->getRegistrationEmail($template, null, $verificationCode, $verificationUrl);
         $mailer->send($email);
 
         if (!$emailVerificationEnabled) {
@@ -137,7 +141,7 @@ trait UserControllerTrait
     }
 
     /**
-     * Translation key of the sign up success flash, shown also when the e-mail already has an account.
+     * Translation key of the sign-up success flash, shown also when the e-mail already has an account.
      */
     private function getSignUpSuccessMessage(): string
     {
@@ -158,6 +162,7 @@ trait UserControllerTrait
         MailerInterface     $mailer,
         Environment         $twig,
         TranslatorInterface $t,
+        UserUrlGenerator    $userUrlGenerator,
     ): void {
         $template = 'emails/sign-up-account-exists.html.twig';
         if (!$twig->getLoader()->exists($template)) {
@@ -170,7 +175,9 @@ trait UserControllerTrait
         $message->subject($subject);
         $message->htmlTemplate($template);
         $message->context([
+            'forgot_password_url' => $userUrlGenerator->generate('user:forgot-password'),
             'recipients' => [$email],
+            'sign_in_url' => $userUrlGenerator->generate('user:sign-in'),
             'subject' => $subject,
         ]);
         $mailer->send($message);
@@ -192,7 +199,7 @@ trait UserControllerTrait
         if (null === $user) {
             $this->addFlash('error', $t->trans('user.verify_email.invalid_code', [], 'user-bundle'));
 
-            return $this->render($template);
+            return $this->withNoReferrer($this->render($template));
         }
 
         $user->setEmailVerified();
@@ -205,7 +212,7 @@ trait UserControllerTrait
         }
         $this->addFlash('success', $t->trans($msg, [], 'user-bundle'));
 
-        return $this->render($template);
+        return $this->withNoReferrer($this->render($template));
     }
 
     #[Route('/user/sign-in', name: 'user:sign-in')]
@@ -279,7 +286,8 @@ trait UserControllerTrait
         RateLimiterFactoryInterface $userForgotPasswordEmailLimiter,
         Request                     $request,
         TranslatorInterface         $t,
-        UserFactoryInterface        $userFactory
+        UserFactoryInterface        $userFactory,
+        UserUrlGenerator            $userUrlGenerator,
     ): Response {
         if (null !== $this->getUser()) {
             return $this->redirectToRoute('user:dashboard');
@@ -311,14 +319,15 @@ trait UserControllerTrait
             // the same message whether the e-mail has an account or not, the e-mail is not revealed
             $user = $userFactory->loadByEmail($data['email']);
             if ($user && $user->entity->getDeletedAt() === null) {
-                $salt = $request->server->get('APP_SECRET');
-                $user->setForgotPasswordCode($salt);
+                // a new code replaces the previous one, the plain code goes only into the e-mail
+                $code = $user->createForgotPasswordCode();
+                $url = $userUrlGenerator->generate('user:new-password', ['code' => $code]);
 
                 $template = 'emails/forgot-password.html.twig';
                 if (!$twig->getLoader()->exists($template)) {
                     $template = '@CmsBundle/user/emails/forgot-password.html.twig';
                 }
-                $email = $user->getForgotPasswordEmail($template);
+                $email = $user->getForgotPasswordEmail($code, $url, $template);
                 $mailer->send($email);
             }
             $this->addFlash('success', $t->trans('user.forgot_password.success', [], 'user-bundle'));
@@ -355,7 +364,8 @@ trait UserControllerTrait
         if ($user && $form->isSubmitted() && $form->isValid()) {
             $data = $form->getData();
             $user->entity->setPassword($passwordHasher->hashPassword($user->entity, $data['password']));
-            $user->entity->setForgotPasswordCode(null);
+            // single use, the code is cleared together with the new password
+            $user->clearForgotPasswordCode();
             $user->setEmailVerified();
 
             $this->addFlash('success', $t->trans('user.new_password.success', [], 'user-bundle'));
@@ -366,11 +376,20 @@ trait UserControllerTrait
         $this->assign('new_password_form', $form->createView());
         if (null === $user) {
             $this->assign('form_error', $t->trans('user.forgot_password.invalid_code', [], 'user-bundle'));
-
-            return $this->render($template);
         }
 
-        return $this->render($template);
+        return $this->withNoReferrer($this->render($template));
+    }
+
+    /**
+     * Pages with a code in the URL (verify e-mail, new password): the browser must not send the URL as Referer to
+     * other sites (assets, analytics, links on the page).
+     */
+    private function withNoReferrer(Response $response): Response
+    {
+        $response->headers->set('Referrer-Policy', 'no-referrer');
+
+        return $response;
     }
 
     #[Route('/user/logout', name: 'user:logout')]

@@ -33,6 +33,9 @@ return static function (ContainerConfigurator $container): void {
     // sign in: disabled accounts are rejected after the password check (the authenticator itself is loaded by the app)
     $services->set(\Sovic\Cms\Security\SignInAccountStatusListener::class);
 
+    // absolute links in user e-mails from base_public_url (not the Host header), injected into UserControllerTrait
+    $services->set(\Sovic\Cms\User\UserUrlGenerator::class);
+
     // email, the app may override the aliases (own manager / theme with options);
     // Sovic\Cms\Email\EmailSettingsInterface (email list) is always provided by the app
     $services->set(\Sovic\Cms\Email\EmailManager::class);

@@ -61,7 +61,8 @@ trait UserSettingsControllerTrait
             if (null === $newPasswordFormError) {
                 $newPassword = $passwordHasher->hashPassword($user->entity, $data['new_password']);
                 $user->entity->setPassword($newPassword);
-                $user->flush();
+                // a pending forgot password link must not reset the new password
+                $user->clearForgotPasswordCode();
                 $this->addFlash('success', $t->trans('user.settings.success', [], 'user-bundle'));
 
                 return $this->redirectToRoute('user:settings');

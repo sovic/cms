@@ -15,7 +15,10 @@ interface UserModelInterface
 
     public function getUserRoleManager(): UserRoleManager;
 
-    public function setEmailVerificationCode(string $salt): void;
+    /**
+     * Returns the plain code, only its hash is stored, see UserCode.
+     */
+    public function createEmailVerificationCode(): string;
 
     public function setEmailVerified(): void;
 
@@ -25,9 +28,19 @@ interface UserModelInterface
 
     public function activate(): void;
 
-    public function setForgotPasswordCode(string $salt): void;
+    /**
+     * Returns the plain code, only its hash and creation time are stored, see UserCode.
+     */
+    public function createForgotPasswordCode(): string;
 
-    public function getRegistrationEmail(string $template): Email;
+    public function clearForgotPasswordCode(): void;
 
-    public function getForgotPasswordEmail(string $template): Email;
+    public function getRegistrationEmail(
+        string  $template,
+        ?string $password = null,
+        ?string $verificationCode = null,
+        ?string $verificationUrl = null,
+    ): Email;
+
+    public function getForgotPasswordEmail(string $code, string $url, string $template): Email;
 }

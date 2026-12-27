@@ -6,12 +6,12 @@
     <p style="{{ text_style }}">
         {{ 'user.sign_up.account_exists_email.text'|trans({}, 'user-bundle') }}
     </p>
-    {% set url = url('user:sign-in') %}
+    {% set url = sign_in_url %}
     {% set text = 'user.sign_up.account_exists_email.sign_in_button'|trans({}, 'user-bundle') %}
     {% include '@CmsBundle/user/emails/include/button.html.twig' with {'url': url, 'text': text} %}
     <p style="{{ text_style }}">
         {{ 'user.sign_up.account_exists_email.forgot_password'|trans({}, 'user-bundle') }}
-        <a href="{{ url('user:forgot-password') }}" style="{{ link_style }}">
+        <a href="{{ forgot_password_url }}" style="{{ link_style }}">
             {{- 'user.sign_up.account_exists_email.forgot_password_link'|trans({}, 'user-bundle') -}}
         </a>
     </p>

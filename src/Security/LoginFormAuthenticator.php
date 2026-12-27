@@ -137,6 +137,9 @@ class LoginFormAuthenticator extends AbstractLoginFormAuthenticator
         // failed attempts of this e-mail no longer count, the per IP limit stays
         $this->userSignInLimiter->create($this->signInLimitKey($request, $token->getUserIdentifier()))->reset();
 
+        // the user knows the password, a pending forgot password link is no longer needed
+        $user->setForgotPasswordCode(null);
+        $user->setForgotPasswordCodeCreatedAt(null);
         $user->setLastLoginDate(new DateTimeImmutable());
         $user->setLogins($user->getLogins() + 1);
         $this->entityManager->persist($user);

@@ -4,7 +4,6 @@ namespace Sovic\Cms\User;
 
 use Sovic\Common\Model\EntityModelFactory;
 use Sovic\Cms\Entity\User as UserEntity;
-use DateTime;
 use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
 use RuntimeException;
@@ -64,22 +63,25 @@ class UserFactory extends EntityModelFactory implements UserFactoryInterface
         );
     }
 
+    /**
+     * By the plain code from the e-mail link (stored hashed, see UserCode), valid UserCode::EmailVerificationLifetime
+     * after the account was created. Deleted accounts are not found.
+     */
     public function loadByEmailVerificationCode(string $code): ?UserModelInterface
     {
-        /** @var User $user */
+        /** @var User|null $user */
         $user = $this->loadModelBy(
             $this->entityClass,
             $this->modelClass,
             [
-                'emailVerificationCode' => $code,
+                'emailVerificationCode' => UserCode::hash($code),
             ]
         );
-        if (null === $user) {
+        if (null === $user || $user->entity->getDeletedAt() !== null) {
             return null;
         }
-        $createdAt = DateTime::createFromImmutable($user->entity->getCreatedAt());
-        $now = new DateTime();
-        if ($now > $createdAt->modify('+7 days')) {
+        $expiresAt = $user->entity->getCreatedAt()->modify('+' . UserCode::EmailVerificationLifetime);
+        if (new DateTimeImmutable() > $expiresAt) {
             return null;
         }
 
@@ -102,18 +104,29 @@ class UserFactory extends EntityModelFactory implements UserFactoryInterface
         );
     }
 
+    /**
+     * By the plain code from the e-mail link (stored hashed, see UserCode), valid UserCode::ForgotPasswordLifetime
+     * after it was created. Deleted accounts are not found.
+     */
     public function loadByForgotPasswordCode(string $code): ?UserModelInterface
     {
-        /** @var User $user */
+        /** @var User|null $user */
         $user = $this->loadModelBy(
             $this->entityClass,
             $this->modelClass,
             [
-                'forgotPasswordCode' => $code,
+                'forgotPasswordCode' => UserCode::hash($code),
             ]
         );
+        if (null === $user || $user->entity->getDeletedAt() !== null) {
+            return null;
+        }
+        $createdAt = $user->entity->getForgotPasswordCodeCreatedAt();
+        if ($createdAt === null || new DateTimeImmutable() > $createdAt->modify('+' . UserCode::ForgotPasswordLifetime)) {
+            return null;
+        }
 
-        return $user ?? null;
+        return $user;
     }
 
     public function loadByUsername(string $username): ?UserModelInterface

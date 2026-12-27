@@ -105,6 +105,51 @@ The public pages do not reveal whether an e-mail has an account:
 - The `user.sign_up.email_exists` and `user.forgot_password.invalid_email` keys are no longer used by the bundle, they
   stay for app templates.
 
+## Codes and e-mail links
+
+E-mail verification and forgot password links carry a single-purpose code (`Sovic\Cms\User\UserCode`):
+
+- 32 random hex characters (`random_bytes(16)`), the route requirement is `[A-Za-z0-9]{32}`.
+- The database stores only the SHA-256 hash (`email_verification_code`, `forgot_password_code`, 64 characters), the
+  plain code exists only in the e-mail. `UserFactory::loadByEmailVerificationCode()` / `loadByForgotPasswordCode()`
+  take the plain code from the URL and look up its hash. Deleted accounts are not found.
+- Lifetime: a forgot password code `UserCode::ForgotPasswordLifetime` (1 hour) after
+  `forgot_password_code_created_at`, a verification code `UserCode::EmailVerificationLifetime` (7 days) after the
+  account was created. The e-mails get `expiration_date` in their context.
+- A forgot password code is single use and is cleared (`User::clearForgotPasswordCode()`) after the password was
+  reset, after a password change in settings and after a successful sign in. A new request replaces the previous code.
+- The verify e-mail and new password pages send `Referrer-Policy: no-referrer`, so the URL with the code does not leak
+  to other sites as `Referer`.
+
+Model API (`Sovic\Cms\User\User`, `UserModelInterface`):
+
+| Method                                                                   | Returns / does                                     |
+|--------------------------------------------------------------------------|----------------------------------------------------|
+| `createEmailVerificationCode()`                                          | the plain code, stores the hash                    |
+| `createForgotPasswordCode()`                                             | the plain code, stores the hash + creation time    |
+| `clearForgotPasswordCode()`                                              | invalidates a pending forgot password link         |
+| `getRegistrationEmail($template, $password, $verificationCode, $verificationUrl)` | sign up e-mail, without a code when verification is off |
+| `getForgotPasswordEmail($code, $url, $template)`                         | forgot password e-mail                             |
+
+### Links in e-mails
+
+The links are absolute URLs built by `Sovic\Cms\User\UserUrlGenerator` from the `sovic_cms.base_public_url` origin,
+not from the request: `url()` in an e-mail template uses the `Host` header, and a request with a forged `Host` would
+send the victim's reset link (with the code) to another domain. The e-mail context has the ready URLs:
+
+| E-mail                                   | Variables                                                       |
+|------------------------------------------|-----------------------------------------------------------------|
+| `emails/sign-up.html.twig`               | `email_verification_url` (and `email_verification_code`)        |
+| `emails/forgot-password.html.twig`       | `forgot_password_url` (and `forgot_password_code`)              |
+| `emails/sign-up-account-exists.html.twig`| `sign_in_url`, `forgot_password_url`                            |
+
+- Set `sovic_cms.base_public_url` (e.g. `https://www.example.com`). Without it the generator falls back to the request
+  host; then restrict `framework.trusted_hosts` to the app's domains.
+- App e-mail templates must use these variables instead of `url('user:verify-email', ...)` /
+  `url('user:new-password', ...)`.
+- `absolute_url(asset(...))` (the logo in `emails/layout.html.twig`) still uses the request host, `trusted_hosts`
+  covers it.
+
 ## App configuration
 
 `config/services.yaml`: the user classes are loaded with the `Sovic\Cms\` resource. Without an own factory,
@@ -222,8 +267,15 @@ cms_controllers:
 
 Check with `php bin/console debug:router | grep /user` that only the intended routes are left.
 
-Form block prefixes (`sign_in`, `user_settings`, ...), URLs, command names, translation keys and database columns are
-unchanged.
+11. Codes (see Codes and e-mail links): in the migration widen `email_verification_code` and `forgot_password_code` to
+    `VARCHAR(64)` and add `forgot_password_code_created_at DATETIME DEFAULT NULL` (`DATETIME_IMMUTABLE`). Codes
+    stored before are plain, they no longer match: pending verification and reset links stop working, the users
+    request new ones (or set the columns to `NULL` in the migration). Replace calls of the removed
+    `setEmailVerificationCode($salt)` / `setForgotPasswordCode($salt)` (model) with `createEmailVerificationCode()` /
+    `createForgotPasswordCode()` and pass the returned code and its URL to `getRegistrationEmail()` /
+    `getForgotPasswordEmail()`; the entity no longer holds a usable code.
+
+Form block prefixes (`sign_in`, `user_settings`, ...), URLs, command names and translation keys are unchanged.
 
 `UserSettingsControllerTrait::index()` now takes `UserFactoryInterface` (was the concrete `UserFactory`), so the app
 factory from the alias is used.

@@ -50,8 +50,9 @@ class User implements UserInterface, UserEntityInterface, PasswordAuthenticatedU
     #[Column(type: Types::STRING, length: 255)]
     protected string $password;
 
-    #[Length(max: 32)]
-    #[Column(name: "email_verification_code", type: Types::STRING, length: 32, unique: true, nullable: true, options: ["default" => null])]
+    // SHA-256 hash of the code (UserCode), the plain code is only in the e-mail
+    #[Length(max: 64)]
+    #[Column(name: "email_verification_code", type: Types::STRING, length: 64, unique: true, nullable: true, options: ["default" => null])]
     protected ?string $emailVerificationCode = null;
 
     #[Column(name: "email_verification_date", type: Types::DATETIME_IMMUTABLE, nullable: true, options: ["default" => null])]
@@ -81,9 +82,14 @@ class User implements UserInterface, UserEntityInterface, PasswordAuthenticatedU
     #[Column(name: "logins", type: Types::INTEGER, nullable: false, options: ["default" => 0])]
     protected int $logins = 0;
 
-    #[Length(max: 32)]
-    #[Column(name: "forgot_password_code", type: Types::STRING, length: 32, unique: true, nullable: true, options: ["default" => null])]
+    // SHA-256 hash of the code (UserCode), the plain code is only in the e-mail
+    #[Length(max: 64)]
+    #[Column(name: "forgot_password_code", type: Types::STRING, length: 64, unique: true, nullable: true, options: ["default" => null])]
     protected ?string $forgotPasswordCode = null;
+
+    // the code expires UserCode::ForgotPasswordLifetime after this
+    #[Column(name: "forgot_password_code_created_at", type: Types::DATETIME_IMMUTABLE, nullable: true, options: ["default" => null])]
+    protected ?DateTimeImmutable $forgotPasswordCodeCreatedAt = null;
 
     #[Column(type: Types::JSON, nullable: false, options: ["default" => '[]'])]
     protected array $roles = [];
@@ -255,6 +261,16 @@ class User implements UserInterface, UserEntityInterface, PasswordAuthenticatedU
     public function setForgotPasswordCode(?string $forgotPasswordCode): void
     {
         $this->forgotPasswordCode = $forgotPasswordCode;
+    }
+
+    public function getForgotPasswordCodeCreatedAt(): ?DateTimeImmutable
+    {
+        return $this->forgotPasswordCodeCreatedAt;
+    }
+
+    public function setForgotPasswordCodeCreatedAt(?DateTimeImmutable $forgotPasswordCodeCreatedAt): void
+    {
+        $this->forgotPasswordCodeCreatedAt = $forgotPasswordCodeCreatedAt;
     }
 
     public function getLogins(): int

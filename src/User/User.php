@@ -2,7 +2,6 @@
 
 namespace Sovic\Cms\User;
 
-use DateTime;
 use DateTimeImmutable;
 use LogicException;
 use Sovic\Common\Model\AbstractEntityModel;
@@ -32,14 +31,16 @@ class User extends AbstractEntityModel implements UserModelInterface
         return $this->userRoleManager;
     }
 
-    public function setEmailVerificationCode(string $salt): void
+    /**
+     * Creates a new e-mail verification code, stores its hash and returns the plain code for the e-mail link.
+     */
+    public function createEmailVerificationCode(): string
     {
-        $entity = $this->entity;
-
-        $emailVerificationCode = md5($entity->getEmail() . time() . $salt);
-        $entity->setEmailVerificationCode($emailVerificationCode);
-
+        $code = UserCode::generate();
+        $this->entity->setEmailVerificationCode(UserCode::hash($code));
         $this->flush();
+
+        return $code;
     }
 
     public function setEmailVerified(): void
@@ -69,57 +70,83 @@ class User extends AbstractEntityModel implements UserModelInterface
         $this->setEnabled(true);
     }
 
-    public function setForgotPasswordCode(string $salt): void
+    /**
+     * Creates a new forgot password code (replaces a previous one), stores its hash and creation time and returns the
+     * plain code for the e-mail link. It expires after UserCode::ForgotPasswordLifetime.
+     */
+    public function createForgotPasswordCode(): string
     {
-        $entity = $this->entity;
+        $code = UserCode::generate();
+        $this->entity->setForgotPasswordCode(UserCode::hash($code));
+        $this->entity->setForgotPasswordCodeCreatedAt(new DateTimeImmutable());
+        $this->flush();
 
-        $forgotPasswordCode = md5($entity->getEmail() . time() . $salt);
-        $entity->setForgotPasswordCode($forgotPasswordCode);
+        return $code;
+    }
 
+    /**
+     * Invalidates a pending forgot password link: after the password was reset or changed, or after a sign in.
+     */
+    public function clearForgotPasswordCode(): void
+    {
+        $this->entity->setForgotPasswordCode(null);
+        $this->entity->setForgotPasswordCodeCreatedAt(null);
         $this->flush();
     }
 
+    /**
+     * @param string|null $verificationCode plain code from createEmailVerificationCode(), null without verification
+     * @param string|null $verificationUrl absolute link with the code (UserUrlGenerator), null without verification
+     */
     public function getRegistrationEmail(
         string  $template = '@CmsBundle/user/emails/sign-up.html.twig',
-        ?string $password = null
+        ?string $password = null,
+        ?string $verificationCode = null,
+        ?string $verificationUrl = null,
     ): Email {
         $entity = $this->entity;
-        $verificationCode = $entity->getEmailVerificationCode();
-        if (!$verificationCode) {
-            throw new LogicException('Email verification code is not set');
-        }
-
-        $createdAt = DateTime::createFromImmutable($entity->getCreatedAt());
+        $isVerified = $entity->getEmailVerificationDate() !== null;
+        $subject = $this->translator->trans('user.sign_up.email.subject', [], 'user-bundle');
 
         return (new TemplatedEmail())
             ->addTo($entity->getEmail())
             ->htmlTemplate($template)
-            ->subject($this->translator->trans('user.sign_up.email.subject', [], 'user-bundle'))
+            ->subject($subject)
             ->context([
-                'email_verification_code' => !$entity->getEmailVerificationDate() ? $verificationCode : null,
-                'expiration_date' => $createdAt->modify('+7 days'),
+                'email_verification_code' => $isVerified ? null : $verificationCode,
+                'email_verification_url' => $isVerified ? null : $verificationUrl,
+                'expiration_date' => $entity->getCreatedAt()->modify('+' . UserCode::EmailVerificationLifetime),
                 'password' => $password,
-                'subject' => $this->translator->trans('user.sign_up.email.subject', [], 'user-bundle'),
+                'subject' => $subject,
                 'recipients' => [$entity->getEmail()],
             ]);
     }
 
+    /**
+     * @param string $code plain code from createForgotPasswordCode()
+     * @param string $url absolute link with the code (UserUrlGenerator)
+     */
     public function getForgotPasswordEmail(
+        string $code,
+        string $url,
         string $template = '@CmsBundle/user/emails/forgot-password.html.twig',
     ): Email {
         $entity = $this->entity;
-        $code = $entity->getForgotPasswordCode();
-        if (!$code) {
+        $createdAt = $entity->getForgotPasswordCodeCreatedAt();
+        if ($createdAt === null) {
             throw new LogicException('Forgot password code is not set');
         }
+        $subject = $this->translator->trans('user.forgot_password.email.subject', [], 'user-bundle');
 
         return (new TemplatedEmail())
             ->addTo($entity->getEmail())
             ->htmlTemplate($template)
-            ->subject($this->translator->trans('user.forgot_password.email.subject', [], 'user-bundle'))
+            ->subject($subject)
             ->context([
+                'expiration_date' => $createdAt->modify('+' . UserCode::ForgotPasswordLifetime),
                 'forgot_password_code' => $code,
-                'subject' => $this->translator->trans('user.forgot_password.email.subject', [], 'user-bundle'),
+                'forgot_password_url' => $url,
+                'subject' => $subject,
                 'recipients' => [$entity->getEmail()],
             ]);
     }

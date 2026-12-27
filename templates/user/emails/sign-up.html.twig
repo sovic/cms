@@ -5,9 +5,9 @@
     <p style="{{ text_style }}">
         {{ 'user.sign_up.email.text'|trans({}, 'user-bundle') }}
     </p>
-    {% if email_verification_code %}
+    {% if email_verification_url %}
         <p style="{{ text_style }}">
-            <a href="{{ url('user:verify-email', {'code': email_verification_code}) }}"
+            <a href="{{ email_verification_url }}"
                style="{{ link_style }}">
                 {{ 'user.sign_up.email.button'|trans({}, 'user-bundle') }}
             </a>
