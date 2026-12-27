@@ -67,8 +67,11 @@ To override a template, put a file with the same relative path into the app's `t
 | sign in page           | `templates/bundles/CmsBundle/user/sign-in.html.twig`               |
 | settings page          | `templates/bundles/CmsBundle/user/settings.html.twig`              |
 | sign up e-mail         | `templates/bundles/CmsBundle/user/emails/sign-up.html.twig`        |
+| form theme (all user forms) | `templates/bundles/CmsBundle/user/forms/form-narrow.html.twig` |
 | any other cms template | `templates/bundles/CmsBundle/<path in vendor/sovic/cms/templates>` |
 
+- Every user page applies the form theme `@CmsBundle/user/forms/form-narrow.html.twig` (the settings page used the
+  app's `forms/form-narrow.html.twig` before), so one override restyles all user forms.
 - The bundle registers the `CmsBundle` Twig namespace itself (`SovicCmsExtension::prepend()`): first the override
   folder (`SovicCmsExtension::TwigOverrideDir`, only when it exists), then the cms `templates/`. The first file found
   wins. The app no longer needs `'%kernel.project_dir%/vendor/sovic/cms/templates': CmsBundle` in `twig.yaml`, a

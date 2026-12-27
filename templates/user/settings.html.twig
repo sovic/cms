@@ -1,6 +1,6 @@
 {% extends '@CmsBundle/user/base.html.twig' %}
-{% form_theme new_password_form 'forms/form-narrow.html.twig' %}
-{% form_theme user_settings_form 'forms/form-narrow.html.twig' %}
+{% form_theme new_password_form '@CmsBundle/user/forms/form-narrow.html.twig' %}
+{% form_theme user_settings_form '@CmsBundle/user/forms/form-narrow.html.twig' %}
 
 {% block body %}
     {% include('@CmsBundle/user/blocks/dashboard-header.html.twig') %}
