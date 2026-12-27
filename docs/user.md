@@ -28,14 +28,32 @@ sovic_cms:
   user:
     email_verification: true    # default, sign up sends a verification link
     requires_activation: false  # default, true = a new account waits until an administrator enables it
+    remember_me: checked        # default, sign in checkbox: hidden | unchecked | checked
 ```
 
 | Option                | Default | Effect                                                                                                                                            |
 |-----------------------|---------|---------------------------------------------------------------------------------------------------------------------------------------------------|
 | `email_verification`  | `true`  | Sign up sends a link (`user:verify-email`), the account is enabled after the e-mail is confirmed. `false`: the e-mail counts as verified at once. |
 | `requires_activation` | `false` | The account stays disabled (`is_enabled = 0`) after sign up / verification, an administrator enables it.                                          |
+| `remember_me`         | `checked` | The *Remember me* checkbox of the sign in form (`Sovic\Cms\User\RememberMe`): `checked` shown and on, `unchecked` shown and off, `hidden` no checkbox. |
 
-`UserControllerTrait` reads them as the parameters `user_email_verification` / `user_requires_activation`.
+`UserControllerTrait` reads them as the parameters `user_email_verification` / `user_requires_activation` /
+`user_remember_me`.
+
+### Remember me
+
+The checkbox only shows the choice, the firewall's `remember_me` does the remembering. Match the two:
+
+| `remember_me`            | Firewall (`config/packages/security.yaml`)                                              | Use for                     |
+|--------------------------|-----------------------------------------------------------------------------------------|-----------------------------|
+| `checked` / `unchecked`  | `remember_me: { secret: '%kernel.secret%', lifetime: 2592000, remember_me_parameter: 'sign_in[remember]' }` | public sites / admin apps   |
+| `hidden`                 | `remember_me: { secret: '%kernel.secret%', lifetime: 2592000, always_remember_me: true }`, or no `remember_me` at all | everyone remembered / nobody |
+
+- Without `remember_me_parameter: 'sign_in[remember]'` the checkbox does nothing (Symfony looks for `_remember_me`).
+- Public sites: `checked` or `hidden` with `always_remember_me`, about 30 days. Admin-only apps: `unchecked` with a
+  short `lifetime` (e.g. 1 day), or no remember-me.
+- A remember-me cookie stops working when the password changes, and for a disabled or deleted account (see Account
+  access).
 
 ## Templates
 
@@ -88,9 +106,35 @@ same way:
 - Sign in is not a handled form, `LoginFormAuthenticator` reads `sign_in[...]` itself: every value that is missing or
   not a string is an empty string, an empty or too long e-mail and a too long password fail like a wrong password (after
   the rate limit, so they count). A crafted request never ends with a TypeError.
+- Duplicate sign up: two sign ups with the same e-mail at the same moment both pass the "account exists" check; the
+  unique `email` column rejects the second one, which gets the usual success message
+  (`UniqueConstraintViolationException` is caught, no 500).
+- Username (settings): a username already used by another account is rejected at the field
+  (`user.settings.username_taken`). The check uses the column collation, case insensitive by default. The column has
+  no unique index, two accounts saving the same new username at the same moment are not caught; add one in the app
+  migration if that matters (existing duplicates must be resolved first).
 - CSRF: every public form has its own token id (`sign_in`, `sign_up`, `forgot_password`, `new_password`), the token
   field is added by the form (`_token`; the sign-in form keeps `_csrf_token`, read by the authenticator,
   `SignInType::CsrfFieldName` / `CsrfTokenId`).
+
+### Honeypot
+
+Sign in, sign up and forgot password have a field `website` (`Sovic\Cms\Form\User\HoneypotType`) that people never
+see: hidden with Bootstrap `d-none` (so also from screen readers), out of the tab order, `autocomplete="off"`. Simple
+bots fill in every field.
+
+| Form            | Honeypot filled                                                                           |
+|-----------------|-------------------------------------------------------------------------------------------|
+| Sign in         | fails like a wrong password, after the rate limit (it counts), logged as info             |
+| Sign up         | the usual success message, no account is created, no e-mail is sent                       |
+| Forgot password | the usual success message, no e-mail is sent                                               |
+
+- The bot gets the usual answer, so it learns nothing.
+- It is rendered by `{{ form(...) }}` / `form_rest()`. An app template that renders the fields one by one and ends
+  with `form_end(form, {render_rest: false})` must add `{{ form_row(form.website) }}`, otherwise the honeypot is
+  simply missing (no error, no protection).
+- It does not stop bots that run a browser or are written for the site: the rate limits stay the main protection,
+  a captcha after failed attempts would be the next step.
 
 ## Rate limiting
 
@@ -404,6 +448,11 @@ Check with `php bin/console debug:router | grep /user` that only the intended ro
     new password forms have their own CSRF token ids, the unused `_csrf_token` hidden fields are gone; an app template
     that renders `form._csrf_token` of these forms by hand renders `form._token` instead (the sign-in form keeps
     `_csrf_token`). Passwords need at least 8 characters for new passwords.
+
+16. Remember me (see Configuration): set `sovic_cms.user.remember_me` and match the firewall. kct and sovic already
+    have `remember_me_parameter: sign_in[remember]`; ods-admin-v2 shows the checkbox without it, so the checkbox does
+    nothing there — add the parameter, or set `remember_me: hidden`. The checkbox used to be always shown and checked
+    (the default `checked` keeps that).
 
 Form block prefixes (`sign_in`, `user_settings`, ...), URLs, command names and translation keys are unchanged.
 

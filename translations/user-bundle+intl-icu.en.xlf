@@ -308,6 +308,10 @@
         <source>user.settings.invalid_password</source>
         <target>The password is not valid!</target>
       </trans-unit>
+      <trans-unit id="user.settings.username_taken">
+        <source>user.settings.username_taken</source>
+        <target>This username is already used by another account.</target>
+      </trans-unit>
       <trans-unit id="user.settings.invalid_new_password">
         <source>user.settings.invalid_new_password</source>
         <target>The new password is not valid!</target>

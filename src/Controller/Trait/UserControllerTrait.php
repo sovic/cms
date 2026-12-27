@@ -3,6 +3,7 @@
 namespace Sovic\Cms\Controller\Trait;
 
 use DateTimeImmutable;
+use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
 use LogicException;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
@@ -18,9 +19,11 @@ use Symfony\Component\Security\Http\Authentication\AuthenticationUtils;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Sovic\Cms\Entity\User;
 use Sovic\Cms\Form\User\ForgotPasswordType;
+use Sovic\Cms\Form\User\HoneypotType;
 use Sovic\Cms\Form\User\NewPasswordType;
 use Sovic\Cms\Form\User\SignInType;
 use Sovic\Cms\Form\User\SignUpType;
+use Sovic\Cms\User\RememberMe;
 use Sovic\Cms\User\UserEmail;
 use Sovic\Cms\User\UserFactoryInterface;
 use Sovic\Cms\User\UserUrlGenerator;
@@ -73,6 +76,13 @@ trait UserControllerTrait
             return $this->render($template);
         }
 
+        // a bot filled in the honeypot: the usual answer, nothing is created or sent
+        if (HoneypotType::isFilled($form)) {
+            $this->addFlash('success', $t->trans($this->getSignUpSuccessMessage(), [], 'user-bundle'));
+
+            return $this->redirectToRoute('user:sign-up');
+        }
+
         // the form checked the e-mail (UserConstraints::email()), the password and the terms
         $data = $form->getData();
         $email = UserEmail::normalize($data['email']);
@@ -96,8 +106,16 @@ trait UserControllerTrait
         $user->setEmail($email);
         $user->setCreatedAt(new DateTimeImmutable());
         $user->setPassword($passwordHasher->hashPassword($user, $data['password']));
-        $em->persist($user);
-        $em->flush();
+        try {
+            $em->persist($user);
+            $em->flush();
+        } catch (UniqueConstraintViolationException) {
+            // the same e-mail signed up at the same moment (unique column): answer like for an existing account; the
+            // entity manager is closed now, so nothing else is done in this request
+            $this->addFlash('success', $t->trans($this->getSignUpSuccessMessage(), [], 'user-bundle'));
+
+            return $this->redirectToRoute('user:sign-up');
+        }
 
         $user = $userFactory->loadByEmail($email);
         $emailVerificationEnabled = $this->isEmailVerificationEnabled();
@@ -238,7 +256,9 @@ trait UserControllerTrait
 
         // last username entered by the user
         $lastUsername = $authenticationUtils->getLastUsername();
-        $signInForm = $this->createForm(SignInType::class);
+        $signInForm = $this->createForm(SignInType::class, null, [
+            'remember_me' => RememberMe::from((string) $this->getParameter('user_remember_me')),
+        ]);
         if ($lastUsername) {
             $signInForm->setData(['email' => $lastUsername]);
         }
@@ -286,6 +306,12 @@ trait UserControllerTrait
 
         $form = $this->createForm(ForgotPasswordType::class);
         $form->handleRequest($request);
+        if ($form->isSubmitted() && $form->isValid() && HoneypotType::isFilled($form)) {
+            // a bot filled in the honeypot: the usual answer, nothing is sent
+            $this->addFlash('success', $t->trans('user.forgot_password.success', [], 'user-bundle'));
+
+            return $this->redirectToRoute('user:forgot-password');
+        }
         if ($form->isSubmitted() && $form->isValid()) {
             $data = $form->getData();
 

@@ -35,6 +35,9 @@ class ForgotPasswordType extends AbstractType
             ],
         ]);
 
+        // filled in only by bots, the controller then answers as usual and does nothing
+        $builder->add(HoneypotType::FieldName, HoneypotType::class);
+
         $builder->add('save', SubmitType::class, [
             'label' => 'user.forgot_password.form.submit',
             'attr' => [

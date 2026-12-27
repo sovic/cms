@@ -84,6 +84,15 @@ final class ConfigurationTest extends TestCase
 
         self::assertTrue($user['email_verification']);
         self::assertFalse($user['requires_activation']);
+        self::assertSame('checked', $user['remember_me']);
+    }
+
+    public function testRememberMeAcceptsOnlyKnownModes(): void
+    {
+        self::assertSame('hidden', $this->process(['user' => ['remember_me' => 'hidden']])['user']['remember_me']);
+
+        $this->expectException(InvalidConfigurationException::class);
+        $this->process(['user' => ['remember_me' => 'always']]);
     }
 
     public function testUserOverride(): void

@@ -2,6 +2,7 @@
 
 namespace Sovic\Cms\DependencyInjection;
 
+use Sovic\Cms\User\RememberMe;
 use Symfony\Component\Config\Definition\Builder\TreeBuilder;
 use Symfony\Component\Config\Definition\ConfigurationInterface;
 
@@ -182,6 +183,11 @@ class Configuration implements ConfigurationInterface
                         ->booleanNode('requires_activation')
                             ->defaultFalse()
                             ->info('A new account stays disabled until an administrator enables it (after the e-mail verification, if on).')
+                        ->end()
+                        ->enumNode('remember_me')
+                            ->values(array_column(RememberMe::cases(), 'value'))
+                            ->defaultValue(RememberMe::Checked->value)
+                            ->info('Remember me checkbox of the sign in form: hidden (the firewall decides), unchecked or checked by default.')
                         ->end()
                     ->end()
                 ->end()

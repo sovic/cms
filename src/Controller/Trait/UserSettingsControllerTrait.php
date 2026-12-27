@@ -2,6 +2,7 @@
 
 namespace Sovic\Cms\Controller\Trait;
 
+use Symfony\Component\Form\FormError;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
@@ -37,16 +38,26 @@ trait UserSettingsControllerTrait
         $userSettingsForm->handleRequest($request);
         if ($userSettingsForm->isSubmitted() && $userSettingsForm->isValid()) {
             $data = $userSettingsForm->getData();
-            $user->entity->setDisplayName($data['display_name']);
-            $user->entity->setIsEmailingEnabled((bool) $data['is_emailing_enabled']);
             $username = $data['username'];
-            if (!empty($username) && $username !== $user->entity->getUsername()) {
-                $user->entity->setUsername($username);
-            }
-            $user->flush();
-            $this->addFlash('success', $t->trans('user.settings.success', [], 'user-bundle'));
+            $usernameChanged = !empty($username) && $username !== $user->entity->getUsername();
 
-            return $this->redirectToRoute('user:settings');
+            // a username belongs to one account (lookup by the column collation, case-insensitive by default)
+            $owner = $usernameChanged ? $userFactory->loadByUsername($username) : null;
+            if ($owner !== null && $owner->entity->getId() !== $user->entity->getId()) {
+                $userSettingsForm->get('username')->addError(
+                    new FormError($t->trans('user.settings.username_taken', [], 'user-bundle'))
+                );
+            } else {
+                $user->entity->setDisplayName($data['display_name']);
+                $user->entity->setIsEmailingEnabled((bool) $data['is_emailing_enabled']);
+                if ($usernameChanged) {
+                    $user->entity->setUsername($username);
+                }
+                $user->flush();
+                $this->addFlash('success', $t->trans('user.settings.success', [], 'user-bundle'));
+
+                return $this->redirectToRoute('user:settings');
+            }
         }
 
         // new password form handling

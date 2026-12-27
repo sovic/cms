@@ -4,6 +4,7 @@ namespace Sovic\Cms\Security;
 
 use Doctrine\ORM\EntityRepository;
 use Sovic\Cms\Entity\User;
+use Sovic\Cms\Form\User\HoneypotType;
 use Sovic\Cms\Form\User\SignInType;
 use Sovic\Cms\Form\User\UserConstraints;
 use Sovic\Cms\User\UserEmail;
@@ -80,10 +81,7 @@ class LoginFormAuthenticator extends AbstractLoginFormAuthenticator
     #[ArrayShape(['email' => 'string', 'password' => 'string', 'csrf_token' => 'string'])]
     public function getCredentials(Request $request): array
     {
-        $form = $request->request->all()[self::FormName] ?? [];
-        if (!is_array($form)) {
-            $form = [];
-        }
+        $form = $this->getSubmittedForm($request);
         $string = static fn(mixed $value): string => is_string($value) ? $value : '';
 
         $credentials = [
@@ -122,6 +120,14 @@ class LoginFormAuthenticator extends AbstractLoginFormAuthenticator
         }
 
         $this->checkRateLimit($request, $credentials['email']);
+
+        // a bot filled in the honeypot (HoneypotType): the same message and time as a wrong password, counted above
+        if (HoneypotType::isFilledValue($this->getSubmittedForm($request)[HoneypotType::FieldName] ?? null)) {
+            $this->logger->info('Sign in honeypot filled', ['ip' => $request->getClientIp()]);
+            $this->hashDummyPassword($credentials['password']);
+
+            throw new BadCredentialsException();
+        }
 
         // after the rate limit, so these attempts count too; the same message as a wrong password
         if ($credentials['email'] === ''
@@ -212,6 +218,18 @@ class LoginFormAuthenticator extends AbstractLoginFormAuthenticator
     private function signInLimitKey(Request $request, string $email): string
     {
         return sha1($request->getClientIp() . '-' . UserEmail::normalize($email));
+    }
+
+    /**
+     * The raw sign_in[...] array of the request, an empty array when it is missing or not an array.
+     *
+     * @return array<string, mixed>
+     */
+    private function getSubmittedForm(Request $request): array
+    {
+        $form = $request->request->all()[self::FormName] ?? [];
+
+        return is_array($form) ? $form : [];
     }
 
     /**

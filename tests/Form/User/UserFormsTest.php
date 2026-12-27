@@ -4,11 +4,13 @@ namespace Sovic\Cms\Tests\Form\User;
 
 use PHPUnit\Framework\TestCase;
 use Sovic\Cms\Form\User\ForgotPasswordType;
+use Sovic\Cms\Form\User\HoneypotType;
 use Sovic\Cms\Form\User\NewPasswordType;
 use Sovic\Cms\Form\User\SignInType;
 use Sovic\Cms\Form\User\SignUpType;
 use Sovic\Cms\Form\User\UserConstraints;
 use Sovic\Cms\Form\User\UserSettingsNewPasswordType;
+use Sovic\Cms\User\RememberMe;
 use Symfony\Component\Form\Extension\Csrf\CsrfExtension;
 use Symfony\Component\Form\Extension\Validator\ValidatorExtension;
 use Symfony\Component\Form\FormFactoryInterface;
@@ -193,5 +195,60 @@ final class UserFormsTest extends TestCase
         ]);
 
         self::assertTrue($form->isValid(), (string) $form->getErrors(true));
+    }
+
+    public function testRememberMeCheckedByDefault(): void
+    {
+        $form = $this->factory->create(SignInType::class);
+        // the controller sets the last e-mail as form data, the checkbox keeps its initial state
+        $form->setData(['email' => 'user@example.com']);
+
+        self::assertTrue($form->get(SignInType::RememberFieldName)->getData());
+    }
+
+    public function testRememberMeUnchecked(): void
+    {
+        $form = $this->factory->create(SignInType::class, null, ['remember_me' => RememberMe::Unchecked]);
+
+        self::assertFalse($form->get(SignInType::RememberFieldName)->getData());
+    }
+
+    public function testRememberMeHidden(): void
+    {
+        $form = $this->factory->create(SignInType::class, null, ['remember_me' => RememberMe::Hidden]);
+
+        self::assertFalse($form->has(SignInType::RememberFieldName));
+    }
+
+    public function testPublicFormsHaveAHiddenHoneypot(): void
+    {
+        foreach ([SignInType::class, SignUpType::class, ForgotPasswordType::class] as $type) {
+            $view = $this->factory->create($type)->createView();
+
+            self::assertArrayHasKey(HoneypotType::FieldName, $view->children, $type);
+            $honeypot = $view->children[HoneypotType::FieldName];
+            self::assertSame('d-none', $honeypot->vars['row_attr']['class'], $type);
+            self::assertSame('-1', $honeypot->vars['attr']['tabindex'], $type);
+        }
+    }
+
+    public function testHoneypotIsNotFilledByPeople(): void
+    {
+        $form = $this->submit(ForgotPasswordType::class, ['email' => 'user@example.com'], 'forgot_password');
+
+        self::assertTrue($form->isValid());
+        self::assertFalse(HoneypotType::isFilled($form));
+    }
+
+    public function testHoneypotFilledByBotKeepsTheFormValid(): void
+    {
+        // valid, so the controller answers as usual and the bot learns nothing
+        $form = $this->submit(ForgotPasswordType::class, [
+            'email' => 'user@example.com',
+            HoneypotType::FieldName => 'https://spam.example',
+        ], 'forgot_password');
+
+        self::assertTrue($form->isValid());
+        self::assertTrue(HoneypotType::isFilled($form));
     }
 }

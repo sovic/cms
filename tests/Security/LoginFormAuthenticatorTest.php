@@ -20,6 +20,7 @@ use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
 use Symfony\Component\Security\Core\Exception\BadCredentialsException;
 use Symfony\Component\Security\Core\User\InMemoryUser;
 use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
+use Symfony\Component\Security\Http\Authenticator\Passport\Badge\UserBadge;
 use Symfony\Component\Security\Http\Authenticator\Passport\Credentials\PasswordCredentials;
 use Symfony\Component\Security\Http\SecurityRequestAttributes;
 
@@ -177,5 +178,29 @@ final class LoginFormAuthenticatorTest extends TestCase
         $this->authenticator('prod')->getCredentials($request);
 
         self::assertSame(180, mb_strlen($request->getSession()->get(SecurityRequestAttributes::LAST_USERNAME)));
+    }
+
+    public function testFilledHoneypotFailsAsBadCredentials(): void
+    {
+        $this->expectException(BadCredentialsException::class);
+
+        $this->authenticator('prod')->authenticate($this->requestWith([
+            'email' => 'user@example.com',
+            'password' => 'secret',
+            '_csrf_token' => 'token',
+            'website' => 'https://spam.example',
+        ]));
+    }
+
+    public function testEmptyHoneypotPasses(): void
+    {
+        $passport = $this->authenticator('prod')->authenticate($this->requestWith([
+            'email' => 'user@example.com',
+            'password' => 'secret',
+            '_csrf_token' => 'token',
+            'website' => '',
+        ]));
+
+        self::assertSame('user@example.com', $passport->getBadge(UserBadge::class)->getUserIdentifier());
     }
 }

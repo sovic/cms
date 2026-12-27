@@ -3,6 +3,7 @@
 namespace Sovic\Cms\Form\User;
 
 use Sovic\Cms\Form\FormTheme;
+use Sovic\Cms\User\RememberMe;
 use Sovic\Cms\User\UserEmail;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
@@ -20,6 +21,7 @@ class SignInType extends AbstractType
 {
     public const string CsrfFieldName = '_csrf_token';
     public const string CsrfTokenId = 'sign_in';
+    public const string RememberFieldName = 'remember';
 
     public function configureOptions(OptionsResolver $resolver): void
     {
@@ -28,7 +30,10 @@ class SignInType extends AbstractType
             'csrf_field_name' => self::CsrfFieldName,
             'csrf_token_id' => self::CsrfTokenId,
             'translation_domain' => 'user-bundle',
+            // sovic_cms.user.remember_me, passed by UserControllerTrait::signIn()
+            'remember_me' => RememberMe::Checked,
         ]);
+        $resolver->setAllowedTypes('remember_me', RememberMe::class);
     }
 
     public function buildForm(FormBuilderInterface $builder, array $options): void
@@ -53,16 +58,20 @@ class SignInType extends AbstractType
             ],
         ]);
 
-        $builder->add('remember', CheckboxType::class, [
-            'label' => 'user.sign_in.form.remember',
-            'required' => false,
-            'row_attr' => [
-                'class' => 'mb-3',
-            ],
-            'attr' => [
-                'checked' => 'checked',
-            ],
-        ]);
+        // the firewall reads it with remember_me_parameter: sign_in[remember], see docs/user.md
+        if ($options['remember_me'] !== RememberMe::Hidden) {
+            $builder->add(self::RememberFieldName, CheckboxType::class, [
+                'label' => 'user.sign_in.form.remember',
+                'required' => false,
+                // the initial state, the last e-mail set as form data does not override it
+                'data' => $options['remember_me'] === RememberMe::Checked,
+                'row_attr' => [
+                    'class' => 'mb-3',
+                ],
+            ]);
+        }
+
+        $builder->add(HoneypotType::FieldName, HoneypotType::class);
 
         $builder->add('save', SubmitType::class, [
             'label' => 'user.sign_in.form.submit',

@@ -308,6 +308,10 @@
         <source>user.settings.invalid_password</source>
         <target>Zadané heslo je neplatné!</target>
       </trans-unit>
+      <trans-unit id="user.settings.username_taken">
+        <source>user.settings.username_taken</source>
+        <target>Toto uživatelské jméno už používá jiný účet.</target>
+      </trans-unit>
       <trans-unit id="user.settings.invalid_new_password">
         <source>user.settings.invalid_new_password</source>
         <target>Nové heslo je neplatné!</target>
