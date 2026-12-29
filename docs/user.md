@@ -3,6 +3,8 @@
 User accounts, roles, API tokens, public user pages (sign up / in, e-mail verification, forgot password, settings) and
 user console commands. Formerly the separate `sovic/user-bundle` package, now part of `sovic/cms`.
 
+What protects the user pages and what every app must configure: see Security (overview and app checklist).
+
 ## Classes
 
 | Area         | Classes                                                                                                                                                                                                                                         |
@@ -399,6 +401,61 @@ send the victim's reset link (with the code) to another domain. The e-mail conte
   `url('user:new-password', ...)`.
 - `absolute_url(asset(...))` (the logo in `user/emails/layout.html.twig`) still uses the request host, `trusted_hosts`
   covers it.
+
+## Security
+
+What protects the user pages and where it is described. Everything in the first table works without app config,
+the checklist below lists what each app must set. Review this section when the user pages, the authenticator or the
+firewall config change.
+
+| Threat                                   | Protection                                                                                         | See                       |
+|------------------------------------------|----------------------------------------------------------------------------------------------------|---------------------------|
+| Password guessing                        | rate limits per IP + e-mail and per IP, checked before the password; hashed dummy password for unknown e-mails | Rate limiting, User enumeration |
+| Account enumeration                      | the same answer (message, about the same time) for known and unknown e-mails on sign in, sign up, forgot password | User enumeration          |
+| Bots on public forms                     | honeypot field, rate limits                                                                        | Honeypot                  |
+| Stolen / guessed links                   | random codes stored hashed, expiry (1 hour reset, 7 days verification), single use, `Referrer-Policy: no-referrer` | Codes and e-mail links    |
+| Phishing links via a forged Host         | e-mail links from `base_public_url`, not from the request                                          | Links in e-mails          |
+| Disabled / deleted account still in      | rejected by every authenticator, open sessions signed out on the next request                       | Account access            |
+| Stolen remember-me cookie                | the settings need a full sign in; password change, disabling and role removal end the cookie        | Settings, Remember me     |
+| Password change by someone else          | current password, rate limit, notice e-mail to the owner                                           | Settings                  |
+| Passwords in e-mails / shell history     | no password in any e-mail (links instead), commands ask with a hidden prompt                        | Passwords and e-mails, Commands |
+| CSRF                                     | own token id per form; logout with a token (needs `enable_csrf`)                                   | Forms and input, Logout   |
+| Crafted input                            | type and length checks on every field, sign in never throws a TypeError                            | Forms and input           |
+| Shared master password                   | `MASTER_PASSWORD` only in `dev`, logged                                                             | Master password           |
+
+### App checklist
+
+| #  | Setting                                                                                       | Why                                                                                     |
+|----|-----------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------|
+| 1  | `sovic_cms.base_public_url: 'https://www.example.com'`                                          | e-mail links never use the request Host                                                 |
+| 2  | `framework.trusted_hosts: ['^www\.example\.com$']` (prod)                                       | requests with a forged Host are rejected (the logo URL in e-mails and every `url()` use it) |
+| 3  | `framework.trusted_proxies` only behind a real proxy / load balancer (its IPs, never `0.0.0.0/0`) | the rate limits are per client IP; a trusted `X-Forwarded-For` from anyone lets a bot pick its IP. nginx → PHP-FPM on the same server needs nothing |
+| 4  | firewall `logout: { path: user:logout, enable_csrf: true }`, app templates use `logout_path()`  | other sites cannot sign users out                                                       |
+| 5  | `sovic_cms.user.remember_me` matching the firewall `remember_me` (`remember_me_parameter: 'sign_in[remember]'` or `always_remember_me: true`) | the checkbox does what it says                                                          |
+| 6  | security provider `entity: { class: Sovic\Cms\Entity\User, property: email }`                   | `UserRepository::refreshUser()` signs out disabled / deleted users                      |
+| 7  | e-mails sent asynchronously: Messenger `routing: { Symfony\Component\Mailer\Messenger\SendEmailMessage: async }` | a page that sends an e-mail answers as fast as one that does not (no enumeration by timing), a slow SMTP does not block the request |
+| 8  | `framework.session.cookie_secure: auto`, `cookie_samesite: lax` (Symfony defaults)               | session cookie only over HTTPS, not sent by cross-site requests                         |
+| 9  | `MASTER_PASSWORD` not set outside `dev` (it is ignored there anyway)                            | no shared password lying around in `.env.local` of a server                             |
+| 10 | override templates rendering the user forms with `{{ form(...) }}` or `form_rest()`             | the honeypot and the CSRF fields are rendered                                           |
+| 11 | `entry_point: Sovic\Cms\Security\LoginFormAuthenticator` (`custom_authenticators` of the firewall), no `form_login` with the same `check_path` | only the cms authenticator handles the sign in POST. Today `form_login` next to it is harmless (custom authenticators run first, priority 0 vs -30, and always answer), but it would skip the rate limits, the honeypot and the account checks if the cms one ever declined the request |
+
+State of the apps (2026-12-27, from their `config/packages/*.yaml`):
+
+| App              | 1 `base_public_url` | 2 `trusted_hosts` | 3 `trusted_proxies` | 4 logout CSRF | 5 remember me                            | 7 async mail |
+|------------------|---------------------|-------------------|---------------------|---------------|------------------------------------------|--------------|
+| kct              | missing             | missing           | not set             | missing       | ok (`sign_in[remember]`)                 | missing      |
+| ods-admin-v2     | ok                  | missing           | not set             | missing       | checkbox without `remember_me_parameter` | missing      |
+| sovic            | ok                  | missing           | not set             | missing       | ok (`hidden` + `always_remember_me`)     | missing      |
+| ods-web          | missing             | missing           | not set             | -             | -                                        | missing      |
+| edisk-sledujteto | ok                  | missing           | `127.0.0.1`         | missing       | commented out (no remember-me)           | missing      |
+
+- kct and ods-admin-v2 have `form_login` (`check_path: user_sign_in`) as the `entry_point` next to their custom
+  authenticator (checklist 11).
+- kct and ods-admin-v2 still use their own authenticators (kct `App\Security\LoginFormAuthenticator`, ods-admin-v2
+  `AdminAuthenticator` with the old constructor), they get the cms sign in protections only after moving to
+  `Sovic\Cms\Security\LoginFormAuthenticator`, see Migration.
+- kct: the admin user detail stores the new password unhashed (`src/Controller/Admin/UserController.php`), see
+  Migration step 17.
 
 ## App configuration
 

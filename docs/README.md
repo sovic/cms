@@ -20,6 +20,6 @@ Reusable Twig components for host application templates, see [components/README.
 - [Email attachments](email-attachments.md) – gallery files attached to emails (`EmailManager`), template attachments
 - [Gallery optimizer](gallery-optimizer.md) – downscale and recompress gallery images (admin button, `gallery:optimize`)
 - [Users](user.md) – user entities, roles, sign up / in pages, authenticator, `user:*` commands (formerly
-  `sovic/user-bundle`), migration steps for host apps
+  `sovic/user-bundle`), security overview and app checklist, migration steps for host apps
 - [Gallery thumbnails](gallery-thumbs.md) – `<file>_thumb.<ext>` on upload, admin button, `gallery:generate-thumbs`;
   upload order of multiple files
